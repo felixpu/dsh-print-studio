@@ -12,6 +12,13 @@ import {
   loadDocument,
   renderPagePreview,
 } from './engine.js';
+import {
+  HISTORY_LIMIT,
+  addHistoryRecord,
+  deleteHistoryRecord,
+  listHistoryRecords,
+  matchesHistoryQuery,
+} from './history.js';
 import { zh } from './i18n.js';
 import { CSS } from './styles.js';
 
@@ -97,6 +104,81 @@ function formatBytes(size) {
     return `${kb < 10 ? kb.toFixed(1) : Math.round(kb)} KB`;
   }
   return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatDateTime(value) {
+  if (value === null || value === undefined || value === '') return '—';
+  const date = value instanceof Date ? value : new Date(value);
+  if (!date || Number.isNaN(date.getTime())) return '—';
+  const pad = (number) => String(number).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function hasPdfBlob(record) {
+  const pdf = record && record.pdf;
+  return typeof Blob !== 'undefined' && pdf instanceof Blob && pdf.size > 0;
+}
+
+function layoutLabelFor(rawSettings, tx) {
+  const normalized = normalizeSettings(rawSettings);
+  const preset = PRESETS.find((item) => item.rows === normalized.rows && item.cols === normalized.cols);
+  if (preset) return tx(preset.key);
+  return tx('layout.custom', { rows: normalized.rows, cols: normalized.cols });
+}
+
+function settingsSummaryText(rawSettings, tx) {
+  const normalized = normalizeSettings(rawSettings);
+  const paper = PAGE_SIZES[normalized.paper].label;
+  const orientation = tx(normalized.orientation === 'landscape' ? 'settings.landscape' : 'settings.portrait');
+  return `${paper} · ${orientation} · ${layoutLabelFor(normalized, tx)}`;
+}
+
+function historyLayoutLine(record, tx) {
+  const normalized = normalizeSettings(record && record.settings);
+  const paper = `${PAGE_SIZES[normalized.paper].label} ${tx(normalized.orientation === 'landscape' ? 'settings.landscape' : 'settings.portrait')}`;
+  const layout = layoutLabelFor(normalized, tx);
+  const sheets = record && typeof record.sheetCount === 'number' && Number.isFinite(record.sheetCount) ? record.sheetCount : '—';
+  const files = record && typeof record.sourceCount === 'number' && Number.isFinite(record.sourceCount) ? record.sourceCount : '—';
+  const units = record && typeof record.unitCount === 'number' && Number.isFinite(record.unitCount) ? record.unitCount : '—';
+  return tx('history.layoutSummary', { paper, layout, sheets, files, units });
+}
+
+function historySearchExtra(record, tx) {
+  const normalized = normalizeSettings(record && record.settings);
+  const isDownload = Boolean(record && record.action === 'download');
+  const isLandscape = normalized.orientation === 'landscape';
+  const dateText = formatDateTime(record && record.createdAt);
+  return [
+    dateText,
+    dateText.slice(0, 10),
+    isDownload ? 'download' : 'print',
+    tx(isDownload ? 'history.actionDownload' : 'history.actionPrint'),
+    normalized.paper,
+    PAGE_SIZES[normalized.paper].label,
+    normalized.orientation,
+    tx(isLandscape ? 'settings.landscape' : 'settings.portrait'),
+    layoutLabelFor(normalized, tx),
+    tx('preset.dims', { rows: normalized.rows, cols: normalized.cols }),
+    `${normalized.rows}x${normalized.cols}`,
+    `${normalized.rows}×${normalized.cols}`,
+    String(normalized.marginMm),
+    String(normalized.gapMm),
+    String(normalized.scale),
+    record && record.sheetCount != null ? String(record.sheetCount) : '',
+    record && record.sourceCount != null ? String(record.sourceCount) : '',
+    record && record.unitCount != null ? String(record.unitCount) : '',
+  ].join(' ');
+}
+
+/** “打印/下载”这类精确动作词按记录动作过滤，避免所有生成文件名里的“批量打印”干扰。 */
+function historyMatchesActionWords(record, query) {
+  const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  const action = record && record.action === 'download' ? 'download' : 'print';
+  for (const word of words) {
+    if ((word === '打印' || word === 'print') && action !== 'print') return false;
+    if ((word === '下载' || word === 'download') && action !== 'download') return false;
+  }
+  return true;
 }
 
 function formatMm(value) {
@@ -433,6 +515,25 @@ function LandscapeIcon(props) {
   );
 }
 
+function SearchIcon(props) {
+  return (
+    <Svg {...props}>
+      <circle cx="10.8" cy="10.8" r="6.3" />
+      <path d="m15.5 15.5 4.3 4.3" />
+    </Svg>
+  );
+}
+
+function HistoryIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M3.6 12a8.4 8.4 0 1 0 2.5-5.9" />
+      <path d="M3.6 4.6v4h4" />
+      <path d="M12 7.6V12l3 1.8" />
+    </Svg>
+  );
+}
+
 /* ------------------------------ 小组件 ------------------------------ */
 
 function GridGlyph({ rows, cols }) {
@@ -525,6 +626,445 @@ function NumberBox({
   );
 }
 
+/* ------------------------------ 弹窗与设置/历史子组件 ------------------------------ */
+
+const MODAL_FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function Modal({ titleId, initialFocusRef, onClose, size = 'md', children }) {
+  const dialogRef = useRef(null);
+  const backdropDownRef = useRef(false);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const target = initialFocusRef && initialFocusRef.current ? initialFocusRef.current : dialog;
+    try {
+      target.focus({ preventScroll: true });
+    } catch {
+      try {
+        target.focus();
+      } catch {
+        /* 无法聚焦时仍保证对话框可访问 */
+      }
+    }
+  }, [initialFocusRef]);
+
+  function handleKeyDown(event) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+      return;
+    }
+    if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const focusables = Array.from(dialog.querySelectorAll(MODAL_FOCUSABLE_SELECTOR)).filter((element) => {
+      if (element.hasAttribute('hidden')) return false;
+      if (element.getAttribute('aria-hidden') === 'true') return false;
+      return element.getClientRects().length > 0;
+    });
+    if (focusables.length === 0) {
+      event.preventDefault();
+      try {
+        dialog.focus();
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+    const inside = dialog.contains(active);
+    if (event.shiftKey) {
+      if (!inside || active === first || active === dialog) {
+        event.preventDefault();
+        try {
+          last.focus();
+        } catch {
+          /* ignore */
+        }
+      }
+    } else if (!inside || active === last || active === dialog) {
+      event.preventDefault();
+      try {
+        first.focus();
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
+  return (
+    <div
+      className={`bps-modal-backdrop bps-modal-backdrop-${size}`}
+      onMouseDown={(event) => {
+        backdropDownRef.current = event.target === event.currentTarget;
+      }}
+      onClick={(event) => {
+        // 在 click 阶段关闭：让默认聚焦先结束，组件卸载后焦点才能稳定回到触发按钮。
+        const startedOnBackdrop = backdropDownRef.current;
+        backdropDownRef.current = false;
+        if (startedOnBackdrop && event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        className={`bps-modal bps-modal-${size}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        onKeyDown={handleKeyDown}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function HistoryRow({ record, tx, busy, deleting, deleteBusy, onReprint, onDelete }) {
+  const fileName = record && record.fileName ? String(record.fileName) : tx('history.unnamedFile');
+  const isPrint = Boolean(record && record.action === 'print');
+  const actionText = tx(isPrint ? 'history.actionPrint' : 'history.actionDownload');
+  const dateText = formatDateTime(record && record.createdAt);
+  const pdfAvailable = hasPdfBlob(record);
+  const sizeText = pdfAvailable ? formatBytes(record.pdf.size) : '';
+  const sourceNames = record && Array.isArray(record.sourceNames)
+    ? record.sourceNames.filter((name) => typeof name === 'string' && name.trim())
+    : [];
+  const sourcesText = tx('history.sourcesLabel', {
+    names: sourceNames.length > 0 ? sourceNames.join(tx('history.listSeparator')) : tx('history.unknownSource'),
+  });
+  const reprintLabel = tx('history.reprintAria', { fileName });
+  const deleteLabel = tx('history.deleteAria', { fileName });
+
+  return (
+    <li className="bps-history-item">
+      <div className="bps-history-item-head">
+        <span className={`bps-history-action ${isPrint ? 'bps-history-action-print' : 'bps-history-action-download'}`}>
+          {isPrint ? <PrinterIcon size={13} /> : <DownloadIcon size={13} />}
+          <span>{actionText}</span>
+        </span>
+        <span className="bps-history-time">{dateText}</span>
+        {!pdfAvailable && (
+          <span className="bps-history-missing">{tx('history.pdfMissingChip')}</span>
+        )}
+        {sizeText && (
+          <span className="bps-history-size" title={tx('history.fileSize', { size: sizeText })}>
+            {sizeText}
+          </span>
+        )}
+      </div>
+      <div className="bps-history-file" title={fileName}>{fileName}</div>
+      <div className="bps-history-sources" title={sourcesText}>{sourcesText}</div>
+      <div className="bps-history-layout">{historyLayoutLine(record, tx)}</div>
+      <div className="bps-history-item-actions">
+        <button
+          type="button"
+          className="bps-btn bps-btn-secondary bps-btn-sm"
+          onClick={() => onReprint(record)}
+          disabled={busy || deleting}
+          aria-label={reprintLabel}
+          title={reprintLabel}
+        >
+          <PrinterIcon size={14} />
+          <span>{tx('history.reprint')}</span>
+        </button>
+        <button
+          type="button"
+          className="bps-btn bps-btn-ghost bps-btn-sm bps-history-delete-btn"
+          onClick={() => onDelete(record)}
+          disabled={deleteBusy}
+          aria-label={deleteLabel}
+          title={deleteLabel}
+        >
+          {deleting
+            ? <span className="bps-spinner bps-spinner-sm" aria-hidden="true" />
+            : <TrashIcon size={14} />}
+          <span>{deleting ? tx('history.deleting') : tx('history.delete')}</span>
+        </button>
+      </div>
+    </li>
+  );
+}
+
+function SettingsFields({
+  tx,
+  idPrefix,
+  settings,
+  updateSettings,
+  bumpGridSetting,
+  disabled,
+  totalUnits,
+  perSheet,
+  summarySheets,
+}) {
+  return (
+    <div className="bps-settings-columns">
+      <div className="bps-settings-col">
+        <div className="bps-field">
+          <div className="bps-field-label" id={`${idPrefix}-paper-label`}>
+            <span>{tx('settings.paper')}</span>
+          </div>
+          <div className="bps-seg" role="group" aria-labelledby={`${idPrefix}-paper-label`}>
+            {PAPER_ORDER.map((paperId) => (
+              <button
+                key={paperId}
+                type="button"
+                className="bps-seg-btn"
+                aria-pressed={settings.paper === paperId}
+                onClick={() => updateSettings({ paper: paperId })}
+                disabled={disabled}
+              >
+                <span>{PAGE_SIZES[paperId].label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="bps-field">
+          <div className="bps-field-label" id={`${idPrefix}-orientation-label`}>
+            <span>{tx('settings.orientation')}</span>
+          </div>
+          <div className="bps-seg" role="group" aria-labelledby={`${idPrefix}-orientation-label`}>
+            {['portrait', 'landscape'].map((orientation) => (
+              <button
+                key={orientation}
+                type="button"
+                className="bps-seg-btn"
+                aria-pressed={settings.orientation === orientation}
+                onClick={() => updateSettings({ orientation })}
+                disabled={disabled}
+              >
+                <span className="bps-seg-icon">
+                  {orientation === 'portrait' ? <PortraitIcon size={14} /> : <LandscapeIcon size={14} />}
+                </span>
+                <span>{orientation === 'portrait' ? tx('settings.portrait') : tx('settings.landscape')}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="bps-field">
+          <div className="bps-field-label" id={`${idPrefix}-layout-label`}>
+            <span>{tx('settings.layout')}</span>
+            <span className="bps-field-label-note">{tx('settings.customGrid')}</span>
+          </div>
+          <div className="bps-presets" role="group" aria-labelledby={`${idPrefix}-layout-label`}>
+            {PRESETS.map((preset) => {
+              const label = tx(preset.key);
+              const dims = tx('preset.dims', { rows: preset.rows, cols: preset.cols });
+              const active = settings.rows === preset.rows && settings.cols === preset.cols;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  className="bps-preset-btn"
+                  aria-pressed={active}
+                  onClick={() => updateSettings({ rows: preset.rows, cols: preset.cols })}
+                  disabled={disabled}
+                  title={`${label} · ${dims}`}
+                >
+                  <GridGlyph rows={preset.rows} cols={preset.cols} />
+                  <span className="bps-preset-text">
+                    <span className="bps-preset-name">{label}</span>
+                    <span className="bps-preset-dims">{dims}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="bps-steppers">
+            <div className="bps-stepper">
+              <span className="bps-stepper-label" id={`${idPrefix}-rows-label`}>
+                {tx('settings.rows')}
+              </span>
+              <div className="bps-stepper-box" role="group" aria-labelledby={`${idPrefix}-rows-label`}>
+                <button
+                  type="button"
+                  className="bps-step-btn"
+                  onClick={() => bumpGridSetting('rows', -1)}
+                  disabled={disabled || settings.rows <= 1}
+                  aria-label={tx('settings.rowsMinus')}
+                  title={tx('settings.rowsMinus')}
+                >
+                  <MinusIcon size={13} />
+                </button>
+                <NumberBox
+                  className="bps-step-value"
+                  value={settings.rows}
+                  min={1}
+                  max={6}
+                  step={1}
+                  integer
+                  onChange={(next) => updateSettings({ rows: next })}
+                  disabled={disabled}
+                  ariaLabel={tx('settings.rowsAria')}
+                />
+                <button
+                  type="button"
+                  className="bps-step-btn"
+                  onClick={() => bumpGridSetting('rows', 1)}
+                  disabled={disabled || settings.rows >= 6}
+                  aria-label={tx('settings.rowsPlus')}
+                  title={tx('settings.rowsPlus')}
+                >
+                  <PlusIcon size={13} />
+                </button>
+              </div>
+            </div>
+            <div className="bps-stepper">
+              <span className="bps-stepper-label" id={`${idPrefix}-cols-label`}>
+                {tx('settings.cols')}
+              </span>
+              <div className="bps-stepper-box" role="group" aria-labelledby={`${idPrefix}-cols-label`}>
+                <button
+                  type="button"
+                  className="bps-step-btn"
+                  onClick={() => bumpGridSetting('cols', -1)}
+                  disabled={disabled || settings.cols <= 1}
+                  aria-label={tx('settings.colsMinus')}
+                  title={tx('settings.colsMinus')}
+                >
+                  <MinusIcon size={13} />
+                </button>
+                <NumberBox
+                  className="bps-step-value"
+                  value={settings.cols}
+                  min={1}
+                  max={6}
+                  step={1}
+                  integer
+                  onChange={(next) => updateSettings({ cols: next })}
+                  disabled={disabled}
+                  ariaLabel={tx('settings.colsAria')}
+                />
+                <button
+                  type="button"
+                  className="bps-step-btn"
+                  onClick={() => bumpGridSetting('cols', 1)}
+                  disabled={disabled || settings.cols >= 6}
+                  aria-label={tx('settings.colsPlus')}
+                  title={tx('settings.colsPlus')}
+                >
+                  <PlusIcon size={13} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="bps-settings-col">
+        <div className="bps-field">
+          <label className="bps-field-label" htmlFor={`${idPrefix}-margin-range`}>
+            <span>{tx('settings.margin')}</span>
+          </label>
+          <div className="bps-range-row">
+            <input
+              id={`${idPrefix}-margin-range`}
+              type="range"
+              className="bps-range"
+              min={0}
+              max={20}
+              step={1}
+              value={settings.marginMm}
+              onChange={(event) => updateSettings({ marginMm: Number(event.target.value) })}
+              disabled={disabled}
+            />
+            <span className="bps-number-wrap">
+              <NumberBox
+                value={settings.marginMm}
+                min={0}
+                max={20}
+                step={1}
+                onChange={(next) => updateSettings({ marginMm: next })}
+                disabled={disabled}
+                ariaLabel={tx('settings.marginAria')}
+              />
+              <span className="bps-unit">{tx('unit.mm')}</span>
+            </span>
+          </div>
+        </div>
+
+        <div className="bps-field">
+          <label className="bps-field-label" htmlFor={`${idPrefix}-gap-range`}>
+            <span>{tx('settings.gap')}</span>
+          </label>
+          <div className="bps-range-row">
+            <input
+              id={`${idPrefix}-gap-range`}
+              type="range"
+              className="bps-range"
+              min={0}
+              max={20}
+              step={1}
+              value={settings.gapMm}
+              onChange={(event) => updateSettings({ gapMm: Number(event.target.value) })}
+              disabled={disabled}
+            />
+            <span className="bps-number-wrap">
+              <NumberBox
+                value={settings.gapMm}
+                min={0}
+                max={20}
+                step={1}
+                onChange={(next) => updateSettings({ gapMm: next })}
+                disabled={disabled}
+                ariaLabel={tx('settings.gapAria')}
+              />
+              <span className="bps-unit">{tx('unit.mm')}</span>
+            </span>
+          </div>
+        </div>
+
+        <div className="bps-field">
+          <label className="bps-field-label" htmlFor={`${idPrefix}-scale-range`}>
+            <span>{tx('settings.scale')}</span>
+          </label>
+          <div className="bps-range-row">
+            <input
+              id={`${idPrefix}-scale-range`}
+              type="range"
+              className="bps-range"
+              min={25}
+              max={100}
+              step={1}
+              value={settings.scale}
+              onChange={(event) => updateSettings({ scale: Number(event.target.value) })}
+              disabled={disabled}
+            />
+            <span className="bps-number-wrap">
+              <NumberBox
+                value={settings.scale}
+                min={25}
+                max={100}
+                step={1}
+                onChange={(next) => updateSettings({ scale: next })}
+                disabled={disabled}
+                ariaLabel={tx('settings.scaleAria')}
+              />
+              <span className="bps-unit">{tx('unit.percent')}</span>
+            </span>
+          </div>
+        </div>
+
+        <div className="bps-summary">
+          <div className="bps-summary-main">
+            <span className="bps-summary-item">{tx('summary.total', { count: totalUnits })}</span>
+            <span className="bps-summary-item">{tx('summary.perSheet', { count: perSheet })}</span>
+            <span className="bps-summary-item">{tx('summary.sheets', { count: summarySheets })}</span>
+          </div>
+          <div className="bps-summary-hint">{tx('summary.unitsHint')}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ------------------------------ 主组件 ------------------------------ */
 
 export default function App({ t } = {}) {
@@ -550,9 +1090,24 @@ export default function App({ t } = {}) {
   const [previews, setPreviews] = useState({});
   const [output, setOutput] = useState({ status: 'idle' });
   const [dragActive, setDragActive] = useState(false);
+  const [activeModal, setActiveModal] = useState(null);
+  const [historyRecords, setHistoryRecords] = useState([]);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyLoadError, setHistoryLoadError] = useState(null);
+  const [historyActionError, setHistoryActionError] = useState(null);
+  const [historyQuery, setHistoryQuery] = useState('');
+  const [historyDeletingId, setHistoryDeletingId] = useState(null);
 
   const mountedRef = useRef(true);
   const busyRef = useRef(false);
+  const shellRef = useRef(null);
+  const settingsBtnRef = useRef(null);
+  const historyBtnRef = useRef(null);
+  const historySearchRef = useRef(null);
+  const lastModalTriggerRef = useRef(null);
+  const wasModalOpenRef = useRef(false);
+  const historySeqRef = useRef(0);
   const entriesRef = useRef(entries);
   const fileInputRef = useRef(null);
   const downloadRef = useRef(null);
@@ -583,6 +1138,108 @@ export default function App({ t } = {}) {
     const id = `notice-${noticeSeqRef.current}`;
     setNotices((prev) => [...prev, { id, level, key, params }]);
   }, []);
+
+  /* ---- 历史记录：加载 / 写入 / 弹窗 ---- */
+  const refreshHistory = useCallback(async () => {
+    historySeqRef.current += 1;
+    const seq = historySeqRef.current;
+    setHistoryLoading(true);
+    setHistoryLoadError(null);
+    setHistoryActionError(null);
+    try {
+      const records = await listHistoryRecords();
+      if (!mountedRef.current || seq !== historySeqRef.current) return;
+      const list = Array.isArray(records) ? records.slice(0, HISTORY_LIMIT) : [];
+      setHistoryRecords(list);
+      setHistoryLoaded(true);
+      setHistoryLoading(false);
+    } catch (error) {
+      if (!mountedRef.current || seq !== historySeqRef.current) return;
+      setHistoryLoading(false);
+      setHistoryLoadError({ reason: errorMessage(error, '') });
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshHistory();
+  }, [refreshHistory]);
+
+  const saveHistoryEntry = useCallback((payload) => {
+    Promise.resolve()
+      .then(() => addHistoryRecord(payload))
+      .then((record) => {
+        if (!mountedRef.current || !record || record.id == null) return;
+        setHistoryRecords((prev) => [record, ...prev.filter((item) => item && item.id !== record.id)].slice(0, HISTORY_LIMIT));
+        setHistoryLoaded(true);
+      })
+      .catch((error) => {
+        if (!mountedRef.current) return;
+        const reason = errorMessage(error, tx('notice.unknownError'));
+        pushNotice('warn', 'notice.historySaveFailed', { reason });
+      });
+  }, [pushNotice, tx]);
+
+  const openSettingsModal = useCallback(() => {
+    if (busyRef.current) return;
+    lastModalTriggerRef.current = settingsBtnRef.current;
+    wasModalOpenRef.current = true;
+    dragDepthRef.current = 0;
+    setDragActive(false);
+    setActiveModal('settings');
+  }, []);
+
+  const openHistoryModal = useCallback(() => {
+    if (busyRef.current) return;
+    lastModalTriggerRef.current = historyBtnRef.current;
+    wasModalOpenRef.current = true;
+    dragDepthRef.current = 0;
+    setDragActive(false);
+    setActiveModal('history');
+    refreshHistory();
+  }, [refreshHistory]);
+
+  const closeModal = useCallback(() => {
+    setActiveModal(null);
+  }, []);
+
+  useEffect(() => {
+    const shell = shellRef.current;
+    if (activeModal) {
+      if (shell) {
+        try {
+          shell.inert = true;
+        } catch {
+          /* 内核不支持 inert 时仍由遮罩、焦点循环与 aria-hidden 兜底 */
+        }
+        shell.setAttribute('aria-hidden', 'true');
+      }
+      return;
+    }
+    if (shell) {
+      try {
+        shell.inert = false;
+      } catch {
+        /* ignore */
+      }
+      shell.removeAttribute('aria-hidden');
+    }
+    if (wasModalOpenRef.current) {
+      wasModalOpenRef.current = false;
+      const trigger = lastModalTriggerRef.current;
+      lastModalTriggerRef.current = null;
+      if (trigger && typeof trigger.focus === 'function') {
+        try {
+          trigger.focus({ preventScroll: true });
+        } catch {
+          try {
+            trigger.focus();
+          } catch {
+            /* ignore */
+          }
+        }
+      }
+    }
+  }, [activeModal]);
 
   /* ---- 文档派生 ---- */
   const docs = useMemo(
@@ -910,7 +1567,7 @@ export default function App({ t } = {}) {
     if (!isFileDrag(event)) return;
     event.preventDefault();
     event.stopPropagation();
-    if (busyRef.current) return;
+    if (busyRef.current || activeModal) return;
     dragDepthRef.current += 1;
     setDragActive(true);
   }
@@ -920,7 +1577,7 @@ export default function App({ t } = {}) {
     event.preventDefault();
     event.stopPropagation();
     try {
-      if (event.dataTransfer) event.dataTransfer.dropEffect = busyRef.current ? 'none' : 'copy';
+      if (event.dataTransfer) event.dataTransfer.dropEffect = busyRef.current || activeModal ? 'none' : 'copy';
     } catch {
       /* 部分浏览器禁止写入 dropEffect */
     }
@@ -943,6 +1600,7 @@ export default function App({ t } = {}) {
     event.stopPropagation();
     dragDepthRef.current = 0;
     setDragActive(false);
+    if (activeModal) return;
     if (busyRef.current) {
       pushNotice('warn', 'notice.busy');
       return;
@@ -1001,6 +1659,101 @@ export default function App({ t } = {}) {
     trackDownloadUrl(url);
   }
 
+  async function handleHistoryDelete(record) {
+    if (!record || record.id == null) return;
+    if (historyDeletingId != null) return;
+    setHistoryActionError(null);
+    setHistoryDeletingId(record.id);
+    try {
+      await deleteHistoryRecord(record.id);
+      if (!mountedRef.current) return;
+      setHistoryRecords((prev) => prev.filter((item) => item && item.id !== record.id));
+    } catch (error) {
+      if (!mountedRef.current) return;
+      const reason = errorMessage(error, tx('history.unknownError'));
+      setHistoryActionError({ key: 'history.deleteFailed', params: { reason } });
+    } finally {
+      if (mountedRef.current) {
+        setHistoryDeletingId((current) => (current === record.id ? null : current));
+      }
+    }
+  }
+
+  function handleHistoryReprint(record) {
+    if (busyRef.current) return;
+    if (!hasPdfBlob(record)) {
+      setHistoryActionError({ key: 'history.reprintMissingPdf' });
+      return;
+    }
+    const pdf = record.pdf;
+    const fileName = record.fileName
+      ? String(record.fileName)
+      : buildPdfFileName(tx('output.fileNamePrefix'));
+    setHistoryActionError(null);
+
+    const printTab = openPrintTab();
+    if (printTab && !printTab.closed) {
+      let url = null;
+      try {
+        url = URL.createObjectURL(pdf);
+        let opened = false;
+        try {
+          printTab.location.href = url;
+          opened = true;
+        } catch {
+          revokeIfBlob(url);
+          url = null;
+        }
+        if (opened && !printTab.closed) {
+          if (printUrlRef.current) revokeIfBlob(printUrlRef.current);
+          printUrlRef.current = url;
+          url = null;
+          setOutput({
+            status: 'success',
+            action: 'print',
+            text: { key: 'status.printOpened' },
+            hintKey: 'status.printHint',
+          });
+          closeModal();
+          return;
+        }
+        if (url) {
+          revokeIfBlob(url);
+          url = null;
+        }
+      } catch {
+        if (url) revokeIfBlob(url);
+      }
+      try {
+        if (!printTab.closed) printTab.close();
+      } catch {
+        /* 浏览器不允许关闭标签页时忽略 */
+      }
+    } else if (printTab) {
+      try {
+        if (!printTab.closed) printTab.close();
+      } catch {
+        /* ignore */
+      }
+    }
+
+    // 新标签页被拦截或打开失败：沿用主流程的 anchor 下载回退，并关闭弹窗展示主状态。
+    try {
+      triggerBlobDownload(pdf, fileName);
+    } catch (error) {
+      const reason = errorMessage(error, tx('history.unknownError'));
+      setHistoryActionError({ key: 'history.reprintFailed', params: { reason } });
+      return;
+    }
+    setOutput({
+      status: 'success',
+      action: 'print',
+      text: { key: 'status.printWindowBlocked', params: { filename: fileName } },
+      hintKey: 'status.printHint',
+    });
+    closeModal();
+  }
+
   async function handleGenerate(action) {
     if (busyRef.current) return;
     if (docs.length === 0 || loadingCount > 0 || !plan) return;
@@ -1034,6 +1787,15 @@ export default function App({ t } = {}) {
 
       const blob = new Blob([bytes], { type: 'application/pdf' });
       const filename = buildPdfFileName(tx('output.fileNamePrefix'));
+      const historyBase = {
+        fileName: filename,
+        sourceNames: docs.map((doc) => doc.name),
+        sourceCount: docs.length,
+        unitCount: plan.totalItems,
+        sheetCount: plan.pageCount,
+        settings: plan.settings,
+        pdf: blob,
+      };
 
       if (action === 'download') {
         triggerBlobDownload(blob, filename);
@@ -1044,6 +1806,7 @@ export default function App({ t } = {}) {
           text: { key: 'status.downloadStarted', params: { filename } },
           hintKey: null,
         });
+        saveHistoryEntry({ action: 'download', ...historyBase });
         return;
       }
 
@@ -1068,6 +1831,7 @@ export default function App({ t } = {}) {
             text: { key: 'status.printOpened' },
             hintKey: 'status.printHint',
           });
+          saveHistoryEntry({ action: 'print', ...historyBase });
           return;
         }
         if (opened) revokeIfBlob(url);
@@ -1082,6 +1846,7 @@ export default function App({ t } = {}) {
         text: { key: 'status.printWindowBlocked', params: { filename } },
         hintKey: 'status.printHint',
       });
+      saveHistoryEntry({ action: 'print', ...historyBase });
     } catch (error) {
       busyRef.current = false;
       if (mountedRef.current) {
@@ -1110,6 +1875,7 @@ export default function App({ t } = {}) {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      historySeqRef.current += 1;
       for (const task of loadQueueRef.current) cancelledRef.current.add(task.key);
       loadQueueRef.current = [];
       for (const entry of entriesRef.current) {
@@ -1164,6 +1930,19 @@ export default function App({ t } = {}) {
   const perSheet = settings.rows * settings.cols;
   const totalUnits = plan ? plan.totalItems : readyUnits;
   const summarySheets = plan ? pageCount : '—';
+  const settingsSummary = settingsSummaryText(settings, tx);
+  const trimmedHistoryQuery = historyQuery.trim();
+  const filteredHistory = historyRecords.filter((record) => (
+    historyMatchesActionWords(record, trimmedHistoryQuery)
+    && matchesHistoryQuery(record, trimmedHistoryQuery, historySearchExtra(record, tx))
+  ));
+  const historyHasRecords = historyRecords.length > 0;
+  const historyBusyDeleting = historyDeletingId != null;
+  const historyCountText = historyLoaded && !historyLoading && !historyLoadError && historyHasRecords
+    ? (trimmedHistoryQuery
+      ? tx('history.matchCount', { shown: filteredHistory.length, total: historyRecords.length })
+      : tx('history.totalCount', { count: historyRecords.length }))
+    : '';
 
   let statusView = null;
   if (output.status === 'generating') {
@@ -1221,7 +2000,7 @@ export default function App({ t } = {}) {
       onDrop={handleWorkspaceDrop}
     >
       <style>{CSS}</style>
-      <div className="bps-shell">
+      <div className="bps-shell" ref={shellRef}>
         <header className="bps-header">
           <div className="bps-header-main">
             <div className="bps-logo" aria-hidden="true">
@@ -1238,38 +2017,75 @@ export default function App({ t } = {}) {
               </div>
             </div>
           </div>
-          <div className="bps-actions" role="group" aria-label={tx('actions.groupLabel')}>
-            <button type="button" className="bps-btn bps-btn-ghost" onClick={openFilePicker} disabled={isBusy}>
-              <UploadIcon size={16} />
-              <span>{tx('actions.addFiles')}</span>
-            </button>
-            <button
-              type="button"
-              className="bps-btn bps-btn-secondary"
-              onClick={() => handleGenerate('download')}
-              disabled={generateDisabled}
-              aria-busy={generatingDownload || undefined}
-            >
-              {generatingDownload
-                ? <span className="bps-spinner bps-spinner-sm" aria-hidden="true" />
-                : <DownloadIcon size={16} />}
-              <span>{generatingDownload ? tx('actions.generating') : tx('actions.downloadPdf')}</span>
-            </button>
-            <button
-              type="button"
-              className="bps-btn bps-btn-primary"
-              onClick={() => handleGenerate('print')}
-              disabled={generateDisabled}
-              aria-busy={generatingPrint || undefined}
-              title={tx('actions.printTitle')}
-            >
-              {generatingPrint
-                ? <span className="bps-spinner bps-spinner-sm" aria-hidden="true" />
-                : <PrinterIcon size={16} />}
-              <span>
-                {generatingPrint ? tx('actions.generating') : tx('actions.print')}
-              </span>
-            </button>
+          <div className="bps-header-controls">
+            <div className="bps-actions bps-actions-tools" role="group" aria-label={tx('actions.toolsLabel')}>
+              <button type="button" className="bps-btn bps-btn-ghost" onClick={openFilePicker} disabled={isBusy}>
+                <UploadIcon size={16} />
+                <span>{tx('actions.addFiles')}</span>
+              </button>
+              <button
+                ref={settingsBtnRef}
+                type="button"
+                className="bps-btn bps-btn-ghost bps-tool-btn"
+                onClick={openSettingsModal}
+                disabled={isBusy}
+                aria-haspopup="dialog"
+                title={`${tx('actions.settings')} · ${settingsSummary}`}
+              >
+                <SlidersIcon size={16} />
+                <span className="bps-tool-text">
+                  <span className="bps-tool-label">{tx('actions.settings')}</span>
+                  <span className="bps-tool-summary">{settingsSummary}</span>
+                </span>
+              </button>
+              <button
+                ref={historyBtnRef}
+                type="button"
+                className="bps-btn bps-btn-ghost bps-tool-btn bps-history-open"
+                onClick={openHistoryModal}
+                disabled={isBusy}
+                aria-haspopup="dialog"
+                aria-label={historyLoaded
+                  ? tx('history.openAriaWithCount', { count: historyRecords.length })
+                  : tx('actions.history')}
+                title={tx('actions.history')}
+              >
+                <HistoryIcon size={16} />
+                <span className="bps-tool-label">{tx('actions.history')}</span>
+                {historyLoaded && (
+                  <span className="bps-badge" aria-hidden="true">{historyRecords.length}</span>
+                )}
+              </button>
+            </div>
+            <div className="bps-actions bps-actions-output" role="group" aria-label={tx('actions.groupLabel')}>
+              <button
+                type="button"
+                className="bps-btn bps-btn-secondary"
+                onClick={() => handleGenerate('download')}
+                disabled={generateDisabled}
+                aria-busy={generatingDownload || undefined}
+              >
+                {generatingDownload
+                  ? <span className="bps-spinner bps-spinner-sm" aria-hidden="true" />
+                  : <DownloadIcon size={16} />}
+                <span>{generatingDownload ? tx('actions.generating') : tx('actions.downloadPdf')}</span>
+              </button>
+              <button
+                type="button"
+                className="bps-btn bps-btn-primary"
+                onClick={() => handleGenerate('print')}
+                disabled={generateDisabled}
+                aria-busy={generatingPrint || undefined}
+                title={tx('actions.printTitle')}
+              >
+                {generatingPrint
+                  ? <span className="bps-spinner bps-spinner-sm" aria-hidden="true" />
+                  : <PrinterIcon size={16} />}
+                <span>
+                  {generatingPrint ? tx('actions.generating') : tx('actions.print')}
+                </span>
+              </button>
+            </div>
           </div>
         </header>
 
@@ -1312,273 +2128,6 @@ export default function App({ t } = {}) {
         )}
 
         <div className="bps-grid">
-          {/* ===================== 左侧：纸张与排版 ===================== */}
-          <aside className="bps-panel bps-settings" aria-labelledby={`${idPrefix}-settings-title`}>
-            <div className="bps-panel-head">
-              <h2 className="bps-panel-title" id={`${idPrefix}-settings-title`}>
-                <span className="bps-panel-icon"><SlidersIcon size={16} /></span>
-                <span>{tx('settings.title')}</span>
-              </h2>
-            </div>
-            <div className="bps-settings-body">
-              <div className="bps-field">
-                <div className="bps-field-label" id={`${idPrefix}-paper-label`}>
-                  <span>{tx('settings.paper')}</span>
-                </div>
-                <div className="bps-seg" role="group" aria-labelledby={`${idPrefix}-paper-label`}>
-                  {PAPER_ORDER.map((paperId) => (
-                    <button
-                      key={paperId}
-                      type="button"
-                      className="bps-seg-btn"
-                      aria-pressed={settings.paper === paperId}
-                      onClick={() => updateSettings({ paper: paperId })}
-                      disabled={isBusy}
-                    >
-                      <span>{PAGE_SIZES[paperId].label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="bps-field">
-                <div className="bps-field-label" id={`${idPrefix}-orientation-label`}>
-                  <span>{tx('settings.orientation')}</span>
-                </div>
-                <div className="bps-seg" role="group" aria-labelledby={`${idPrefix}-orientation-label`}>
-                  {['portrait', 'landscape'].map((orientation) => (
-                    <button
-                      key={orientation}
-                      type="button"
-                      className="bps-seg-btn"
-                      aria-pressed={settings.orientation === orientation}
-                      onClick={() => updateSettings({ orientation })}
-                      disabled={isBusy}
-                    >
-                      <span className="bps-seg-icon">
-                        {orientation === 'portrait' ? <PortraitIcon size={14} /> : <LandscapeIcon size={14} />}
-                      </span>
-                      <span>{orientation === 'portrait' ? tx('settings.portrait') : tx('settings.landscape')}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="bps-field">
-                <div className="bps-field-label" id={`${idPrefix}-layout-label`}>
-                  <span>{tx('settings.layout')}</span>
-                  <span className="bps-field-label-note">{tx('settings.customGrid')}</span>
-                </div>
-                <div className="bps-presets" role="group" aria-labelledby={`${idPrefix}-layout-label`}>
-                  {PRESETS.map((preset) => {
-                    const label = tx(preset.key);
-                    const dims = tx('preset.dims', { rows: preset.rows, cols: preset.cols });
-                    const active = settings.rows === preset.rows && settings.cols === preset.cols;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        className="bps-preset-btn"
-                        aria-pressed={active}
-                        onClick={() => updateSettings({ rows: preset.rows, cols: preset.cols })}
-                        disabled={isBusy}
-                        title={`${label} · ${dims}`}
-                      >
-                        <GridGlyph rows={preset.rows} cols={preset.cols} />
-                        <span className="bps-preset-text">
-                          <span className="bps-preset-name">{label}</span>
-                          <span className="bps-preset-dims">{dims}</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="bps-steppers">
-                  <div className="bps-stepper">
-                    <span className="bps-stepper-label" id={`${idPrefix}-rows-label`}>
-                      {tx('settings.rows')}
-                    </span>
-                    <div className="bps-stepper-box" role="group" aria-labelledby={`${idPrefix}-rows-label`}>
-                      <button
-                        type="button"
-                        className="bps-step-btn"
-                        onClick={() => bumpGridSetting('rows', -1)}
-                        disabled={isBusy || settings.rows <= 1}
-                        aria-label={tx('settings.rowsMinus')}
-                        title={tx('settings.rowsMinus')}
-                      >
-                        <MinusIcon size={13} />
-                      </button>
-                      <NumberBox
-                        className="bps-step-value"
-                        value={settings.rows}
-                        min={1}
-                        max={6}
-                        step={1}
-                        integer
-                        onChange={(next) => updateSettings({ rows: next })}
-                        disabled={isBusy}
-                        ariaLabel={tx('settings.rowsAria')}
-                      />
-                      <button
-                        type="button"
-                        className="bps-step-btn"
-                        onClick={() => bumpGridSetting('rows', 1)}
-                        disabled={isBusy || settings.rows >= 6}
-                        aria-label={tx('settings.rowsPlus')}
-                        title={tx('settings.rowsPlus')}
-                      >
-                        <PlusIcon size={13} />
-                      </button>
-                    </div>
-                  </div>
-                  <div className="bps-stepper">
-                    <span className="bps-stepper-label" id={`${idPrefix}-cols-label`}>
-                      {tx('settings.cols')}
-                    </span>
-                    <div className="bps-stepper-box" role="group" aria-labelledby={`${idPrefix}-cols-label`}>
-                      <button
-                        type="button"
-                        className="bps-step-btn"
-                        onClick={() => bumpGridSetting('cols', -1)}
-                        disabled={isBusy || settings.cols <= 1}
-                        aria-label={tx('settings.colsMinus')}
-                        title={tx('settings.colsMinus')}
-                      >
-                        <MinusIcon size={13} />
-                      </button>
-                      <NumberBox
-                        className="bps-step-value"
-                        value={settings.cols}
-                        min={1}
-                        max={6}
-                        step={1}
-                        integer
-                        onChange={(next) => updateSettings({ cols: next })}
-                        disabled={isBusy}
-                        ariaLabel={tx('settings.colsAria')}
-                      />
-                      <button
-                        type="button"
-                        className="bps-step-btn"
-                        onClick={() => bumpGridSetting('cols', 1)}
-                        disabled={isBusy || settings.cols >= 6}
-                        aria-label={tx('settings.colsPlus')}
-                        title={tx('settings.colsPlus')}
-                      >
-                        <PlusIcon size={13} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <hr className="bps-divider" />
-
-              <div className="bps-field">
-                <label className="bps-field-label" htmlFor={`${idPrefix}-margin-range`}>
-                  <span>{tx('settings.margin')}</span>
-                </label>
-                <div className="bps-range-row">
-                  <input
-                    id={`${idPrefix}-margin-range`}
-                    type="range"
-                    className="bps-range"
-                    min={0}
-                    max={20}
-                    step={1}
-                    value={settings.marginMm}
-                    onChange={(event) => updateSettings({ marginMm: Number(event.target.value) })}
-                    disabled={isBusy}
-                  />
-                  <span className="bps-number-wrap">
-                    <NumberBox
-                      value={settings.marginMm}
-                      min={0}
-                      max={20}
-                      step={1}
-                      onChange={(next) => updateSettings({ marginMm: next })}
-                      disabled={isBusy}
-                      ariaLabel={tx('settings.marginAria')}
-                    />
-                    <span className="bps-unit">{tx('unit.mm')}</span>
-                  </span>
-                </div>
-              </div>
-
-              <div className="bps-field">
-                <label className="bps-field-label" htmlFor={`${idPrefix}-gap-range`}>
-                  <span>{tx('settings.gap')}</span>
-                </label>
-                <div className="bps-range-row">
-                  <input
-                    id={`${idPrefix}-gap-range`}
-                    type="range"
-                    className="bps-range"
-                    min={0}
-                    max={20}
-                    step={1}
-                    value={settings.gapMm}
-                    onChange={(event) => updateSettings({ gapMm: Number(event.target.value) })}
-                    disabled={isBusy}
-                  />
-                  <span className="bps-number-wrap">
-                    <NumberBox
-                      value={settings.gapMm}
-                      min={0}
-                      max={20}
-                      step={1}
-                      onChange={(next) => updateSettings({ gapMm: next })}
-                      disabled={isBusy}
-                      ariaLabel={tx('settings.gapAria')}
-                    />
-                    <span className="bps-unit">{tx('unit.mm')}</span>
-                  </span>
-                </div>
-              </div>
-
-              <div className="bps-field">
-                <label className="bps-field-label" htmlFor={`${idPrefix}-scale-range`}>
-                  <span>{tx('settings.scale')}</span>
-                </label>
-                <div className="bps-range-row">
-                  <input
-                    id={`${idPrefix}-scale-range`}
-                    type="range"
-                    className="bps-range"
-                    min={25}
-                    max={100}
-                    step={1}
-                    value={settings.scale}
-                    onChange={(event) => updateSettings({ scale: Number(event.target.value) })}
-                    disabled={isBusy}
-                  />
-                  <span className="bps-number-wrap">
-                    <NumberBox
-                      value={settings.scale}
-                      min={25}
-                      max={100}
-                      step={1}
-                      onChange={(next) => updateSettings({ scale: next })}
-                      disabled={isBusy}
-                      ariaLabel={tx('settings.scaleAria')}
-                    />
-                    <span className="bps-unit">{tx('unit.percent')}</span>
-                  </span>
-                </div>
-              </div>
-
-              <div className="bps-summary">
-                <div className="bps-summary-main">
-                  <span className="bps-summary-item">{tx('summary.total', { count: totalUnits })}</span>
-                  <span className="bps-summary-item">{tx('summary.perSheet', { count: perSheet })}</span>
-                  <span className="bps-summary-item">{tx('summary.sheets', { count: summarySheets })}</span>
-                </div>
-                <div className="bps-summary-hint">{tx('summary.unitsHint')}</div>
-              </div>
-            </div>
-          </aside>
-
           {/* ===================== 中间：待打队列 ===================== */}
           <section className="bps-panel bps-queue" aria-labelledby={`${idPrefix}-queue-title`}>
             <div className="bps-panel-head">
@@ -1942,7 +2491,208 @@ export default function App({ t } = {}) {
         tabIndex={-1}
       />
 
-      {dragActive && !isBusy && (
+      {activeModal === 'settings' && (
+        <Modal titleId={`${idPrefix}-settings-title`} onClose={closeModal} size="settings">
+          <div className="bps-modal-head">
+            <div className="bps-modal-heading">
+              <h2 className="bps-modal-title" id={`${idPrefix}-settings-title`}>
+                <span className="bps-modal-title-icon"><SlidersIcon size={18} /></span>
+                <span>{tx('actions.settings')}</span>
+              </h2>
+              <p className="bps-modal-subtitle">{tx('settings.modalSubtitle')}</p>
+            </div>
+            <button
+              type="button"
+              className="bps-modal-close"
+              onClick={closeModal}
+              aria-label={tx('modal.close')}
+              title={tx('modal.close')}
+            >
+              <CloseIcon size={16} />
+            </button>
+          </div>
+          <div className="bps-modal-body bps-settings-modal-body">
+            <SettingsFields
+              tx={tx}
+              idPrefix={idPrefix}
+              settings={settings}
+              updateSettings={updateSettings}
+              bumpGridSetting={bumpGridSetting}
+              disabled={isBusy}
+              totalUnits={totalUnits}
+              perSheet={perSheet}
+              summarySheets={summarySheets}
+            />
+          </div>
+          <div className="bps-modal-foot">
+            <span className="bps-modal-foot-note" title={settingsSummary}>{settingsSummary}</span>
+            <button type="button" className="bps-btn bps-btn-primary" onClick={closeModal}>
+              {tx('modal.done')}
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {activeModal === 'history' && (
+        <Modal
+          titleId={`${idPrefix}-history-title`}
+          initialFocusRef={historySearchRef}
+          onClose={closeModal}
+          size="history"
+        >
+          <div className="bps-modal-head">
+            <div className="bps-modal-heading">
+              <h2 className="bps-modal-title" id={`${idPrefix}-history-title`}>
+                <span className="bps-modal-title-icon"><HistoryIcon size={18} /></span>
+                <span>{tx('history.title')}</span>
+              </h2>
+              <p className="bps-modal-subtitle">{tx('history.subtitle', { limit: HISTORY_LIMIT })}</p>
+            </div>
+            <button
+              type="button"
+              className="bps-modal-close"
+              onClick={closeModal}
+              aria-label={tx('modal.close')}
+              title={tx('modal.close')}
+            >
+              <CloseIcon size={16} />
+            </button>
+          </div>
+
+          <div className="bps-history-searchbar">
+            <div className="bps-search-box">
+              <span className="bps-search-icon" aria-hidden="true"><SearchIcon size={16} /></span>
+              <input
+                ref={historySearchRef}
+                type="search"
+                className="bps-search-input"
+                value={historyQuery}
+                onChange={(event) => setHistoryQuery(event.target.value)}
+                placeholder={tx('history.searchPlaceholder')}
+                aria-label={tx('history.searchPlaceholder')}
+                autoComplete="off"
+                spellCheck={false}
+              />
+              {historyQuery !== '' && (
+                <button
+                  type="button"
+                  className="bps-search-clear"
+                  onClick={() => setHistoryQuery('')}
+                  aria-label={tx('history.clearSearch')}
+                  title={tx('history.clearSearch')}
+                >
+                  <CloseIcon size={13} />
+                </button>
+              )}
+            </div>
+            {historyCountText && (
+              <span className="bps-history-count" aria-live="polite">{historyCountText}</span>
+            )}
+          </div>
+
+          {historyActionError && (
+            <div className="bps-history-alert" role="alert" aria-live="assertive">
+              <span className="bps-history-alert-icon"><AlertTriangleIcon size={15} /></span>
+              <span className="bps-history-alert-text">{tx(historyActionError.key, historyActionError.params)}</span>
+              <button
+                type="button"
+                className="bps-history-alert-close"
+                onClick={() => setHistoryActionError(null)}
+                aria-label={tx('notice.dismiss')}
+                title={tx('notice.dismiss')}
+              >
+                <CloseIcon size={12} />
+              </button>
+            </div>
+          )}
+
+          <div className="bps-history-body">
+            {historyLoading && !historyHasRecords ? (
+              <div className="bps-history-state" role="status" aria-live="polite">
+                <span className="bps-spinner" aria-hidden="true" />
+                <span className="bps-history-state-title">{tx('history.loading')}</span>
+              </div>
+            ) : historyLoadError && !historyHasRecords ? (
+              <div className="bps-history-state bps-history-state-error" role="alert">
+                <span className="bps-history-state-icon"><AlertTriangleIcon size={22} /></span>
+                <span className="bps-history-state-title">
+                  {tx('history.loadFailed', {
+                    reason: historyLoadError.reason || tx('history.unknownError'),
+                  })}
+                </span>
+                <button
+                  type="button"
+                  className="bps-btn bps-btn-secondary bps-btn-sm"
+                  onClick={() => refreshHistory()}
+                >
+                  <span>{tx('history.retry')}</span>
+                </button>
+              </div>
+            ) : !historyHasRecords ? (
+              <div className="bps-history-state">
+                <span className="bps-history-state-icon"><HistoryIcon size={24} /></span>
+                <span className="bps-history-state-title">{tx('history.emptyTitle')}</span>
+                <span className="bps-history-state-desc">{tx('history.emptyDesc')}</span>
+              </div>
+            ) : filteredHistory.length === 0 ? (
+              <div className="bps-history-state">
+                <span className="bps-history-state-icon"><SearchIcon size={22} /></span>
+                <span className="bps-history-state-title">{tx('history.noResultsTitle')}</span>
+                <span className="bps-history-state-desc">{tx('history.noResultsDesc')}</span>
+                <button
+                  type="button"
+                  className="bps-btn bps-btn-secondary bps-btn-sm"
+                  onClick={() => setHistoryQuery('')}
+                >
+                  <span>{tx('history.clearSearch')}</span>
+                </button>
+              </div>
+            ) : (
+              <>
+                {historyLoadError && (
+                  <div className="bps-history-inline-error" role="alert">
+                    <AlertTriangleIcon size={14} />
+                    <span>
+                      {tx('history.loadFailed', {
+                        reason: historyLoadError.reason || tx('history.unknownError'),
+                      })}
+                    </span>
+                    <button
+                      type="button"
+                      className="bps-btn bps-btn-ghost bps-btn-sm"
+                      onClick={() => refreshHistory()}
+                    >
+                      <span>{tx('history.retry')}</span>
+                    </button>
+                  </div>
+                )}
+                {historyLoading && (
+                  <div className="bps-history-refreshing" role="status" aria-live="polite">
+                    <span className="bps-spinner bps-spinner-sm" aria-hidden="true" />
+                    <span>{tx('history.refreshing')}</span>
+                  </div>
+                )}
+                <ul className="bps-history-list" aria-label={tx('history.listLabel')}>
+                  {filteredHistory.map((record, index) => (
+                    <HistoryRow
+                      key={record && record.id != null ? String(record.id) : `record-${index}`}
+                      record={record}
+                      tx={tx}
+                      busy={isBusy}
+                      deleting={historyDeletingId === (record && record.id)}
+                      deleteBusy={historyBusyDeleting}
+                      onReprint={handleHistoryReprint}
+                      onDelete={handleHistoryDelete}
+                    />
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        </Modal>
+      )}
+
+      {dragActive && !isBusy && !activeModal && (
         <div className="bps-drop-overlay" aria-hidden="true">
           <div className="bps-drop-card">
             <span className="bps-drop-icon"><UploadIcon size={26} /></span>
