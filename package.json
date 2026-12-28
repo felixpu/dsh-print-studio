@@ -1,0 +1,69 @@
+{
+  "name": "dsh-print-studio",
+  "version": "0.1.0",
+  "description": "批量打印 DSH 插件：把 PDF 与图片按自定义版式拼版、预览、下载或打印。",
+  "type": "module",
+  "author": "felixpu",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/felixpu/dsh-print-studio.git"
+  },
+  "homepage": "https://github.com/felixpu/dsh-print-studio#readme",
+  "bugs": {
+    "url": "https://github.com/felixpu/dsh-print-studio/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client/client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "plugin",
+    "batch-print",
+    "print",
+    "pdf",
+    "invoice"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "4.10.38"
+  }
+}
