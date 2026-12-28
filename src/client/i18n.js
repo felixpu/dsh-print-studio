@@ -3,15 +3,15 @@ export const NS = 'batchPrint';
 export const zh = {
   'panel.title': '批量打印',
   'app.title': '批量打印',
-  'app.subtitle': '把 PDF 与图片拼到同一张纸上：拖拽添加、实时预览，一键打印或下载拼版 PDF。',
+  'app.subtitle': '把 PDF 与图片拼到同一张纸上：拖拽添加、实时预览，生成打印稿或下载拼版 PDF。',
   'app.privacy': '仅在本机浏览器处理，文件不会上传',
 
   'actions.groupLabel': '主要操作',
   'actions.addFiles': '添加文件',
   'actions.print': '打印',
+  'actions.printTitle': '生成拼版 PDF 并在新标签页打开，再在 PDF 查看器中打印',
   'actions.downloadPdf': '下载 PDF',
   'actions.generating': '生成中…',
-  'actions.preparingPrint': '准备打印…',
 
   'settings.title': '纸张与排版',
   'settings.paper': '纸张',
@@ -108,34 +108,29 @@ export const zh = {
 
   'status.generating': '正在生成拼版 PDF：{done} / {total} 张',
   'status.progressLabel': '生成进度',
-  'status.preparingPrint': 'PDF 已生成，正在准备打印…',
   'status.downloadStarted': 'PDF 已生成，已开始下载：{filename}',
-  'status.printStarted': '已发起打印。',
-  'status.printHint': '如未弹出打印对话框，请点击「下载 PDF」后使用系统打印。',
+  'status.printOpened': '已在新标签页打开拼版 PDF。',
+  'status.printWindowBlocked': '未能打开新标签页，已改为下载 PDF：{filename}',
+  'status.printHint': '请在 PDF 查看器中点击打印，并确认目标打印机在线；打印任务由系统打印队列管理。若显示离线或“正在查找打印机”，请检查打印机电源、网络/数据线与系统打印队列，或改用「下载 PDF」后系统打印。',
   'status.generateFailed': '生成 PDF 失败：{reason}',
   'status.emptyOutput': '未能生成 PDF 数据。',
   'status.outputFailed': '无法准备输出文件：{reason}',
-  'status.printFrameMissing': '未能访问打印预览。',
-  'status.printFrameError': '打印预览加载失败。',
-  'status.printTimeout': '等待打印预览加载超时。',
-  'status.printCallFailed': '无法打开打印对话框：{reason}',
 
-  'print.frameTitle': '打印缓冲页',
   'output.fileNamePrefix': '批量打印',
 };
 
 export const en = {
   'panel.title': 'Batch print',
   'app.title': 'Batch print',
-  'app.subtitle': 'Lay PDFs and images onto shared sheets: drag files in, preview live, then print or download a print-ready PDF in one click.',
+  'app.subtitle': 'Lay PDFs and images onto shared sheets: drag files in, preview live, then open a print-ready PDF or download it.',
   'app.privacy': 'Processed locally in your browser — files are never uploaded',
 
   'actions.groupLabel': 'Main actions',
   'actions.addFiles': 'Add files',
   'actions.print': 'Print',
+  'actions.printTitle': 'Generate the imposed PDF and open it in a new tab for printing from the PDF viewer',
   'actions.downloadPdf': 'Download PDF',
   'actions.generating': 'Generating…',
-  'actions.preparingPrint': 'Preparing print…',
 
   'settings.title': 'Paper & layout',
   'settings.paper': 'Paper',
@@ -232,18 +227,13 @@ export const en = {
 
   'status.generating': 'Generating print-ready PDF: {done} / {total} sheets',
   'status.progressLabel': 'Generation progress',
-  'status.preparingPrint': 'PDF ready, preparing to print…',
   'status.downloadStarted': 'PDF ready, download started: {filename}',
-  'status.printStarted': 'Print started.',
-  'status.printHint': 'If the print dialog did not appear, choose “Download PDF” and print it from your system.',
+  'status.printOpened': 'The imposed PDF opened in a new tab.',
+  'status.printWindowBlocked': 'Could not open a new tab, so the PDF was downloaded instead: {filename}',
+  'status.printHint': 'Click Print in the PDF viewer and confirm the selected printer is online; the system print queue controls the job. If it shows Offline or “Looking for printer”, check printer power, network/cable and the system print queue, or use “Download PDF” and print from your system.',
   'status.generateFailed': 'Failed to generate PDF: {reason}',
   'status.emptyOutput': 'No PDF data was generated.',
   'status.outputFailed': 'Failed to prepare the output file: {reason}',
-  'status.printFrameMissing': 'Could not access the print preview.',
-  'status.printFrameError': 'Failed to load the print preview.',
-  'status.printTimeout': 'Timed out waiting for the print preview.',
-  'status.printCallFailed': 'Could not open the print dialog: {reason}',
 
-  'print.frameTitle': 'Print buffer',
   'output.fileNamePrefix': 'batch-print',
 };

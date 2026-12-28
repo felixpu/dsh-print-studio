@@ -17,7 +17,6 @@ import { CSS } from './styles.js';
 
 const MAX_LOAD_CONCURRENCY = 3;
 const PREVIEW_MAX_EDGE = 1400;
-const PRINT_LOAD_TIMEOUT_MS = 20000;
 const DOWNLOAD_URL_TTL_MS = 60000;
 
 const FILE_ACCEPT =
@@ -550,7 +549,6 @@ export default function App({ t } = {}) {
   const [currentPage, setCurrentPage] = useState(0);
   const [previews, setPreviews] = useState({});
   const [output, setOutput] = useState({ status: 'idle' });
-  const [printJob, setPrintJob] = useState(null);
   const [dragActive, setDragActive] = useState(false);
 
   const mountedRef = useRef(true);
@@ -558,9 +556,7 @@ export default function App({ t } = {}) {
   const entriesRef = useRef(entries);
   const fileInputRef = useRef(null);
   const downloadRef = useRef(null);
-  const printFrameRef = useRef(null);
   const printUrlRef = useRef(null);
-  const printSettledRef = useRef(null);
   const downloadUrlsRef = useRef([]);
   const cancelledRef = useRef(new Set());
   const loadQueueRef = useRef([]);
@@ -978,77 +974,44 @@ export default function App({ t } = {}) {
     downloadUrlsRef.current.push({ url, timer });
   }
 
-  function handlePrintFrameLoad() {
-    const job = printJob;
-    if (!job) return;
-    if (printSettledRef.current === job.id) return;
-    printSettledRef.current = job.id;
-    if (!mountedRef.current) return;
+  function openPrintTab() {
+    try {
+      // 同步打开空白标签页，异步生成完成后再导航，避免被弹窗拦截。
+      return window.open('', '_blank');
+    } catch {
+      return null;
+    }
+  }
 
-    const frame = printFrameRef.current;
-    const win = frame && frame.contentWindow;
-    if (!frame || !win) {
-      busyRef.current = false;
-      setOutput({ status: 'error', text: { key: 'status.printFrameMissing' }, hintKey: 'status.printHint' });
-      return;
+  function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const anchor = downloadRef.current;
+    if (!anchor) {
+      revokeIfBlob(url);
+      throw new Error(tx('notice.unknownError'));
     }
     try {
-      try {
-        win.focus();
-      } catch {
-        /* focus 失败不阻止打印 */
-      }
-      win.print();
-      busyRef.current = false;
-      setOutput({
-        status: 'success',
-        action: 'print',
-        text: { key: 'status.printStarted' },
-        hintKey: 'status.printHint',
-      });
+      anchor.href = url;
+      anchor.download = filename;
+      anchor.click();
     } catch (error) {
-      busyRef.current = false;
-      const reason = errorMessage(error, tx('notice.unknownError'));
-      setOutput({
-        status: 'error',
-        action: 'print',
-        text: { key: 'status.printCallFailed', params: { reason } },
-        hintKey: 'status.printHint',
-      });
+      revokeIfBlob(url);
+      throw error;
     }
+    trackDownloadUrl(url);
   }
-
-  function handlePrintFrameError() {
-    const job = printJob;
-    if (!job || printSettledRef.current === job.id) return;
-    printSettledRef.current = job.id;
-    busyRef.current = false;
-    if (!mountedRef.current) return;
-    setOutput({ status: 'error', action: 'print', text: { key: 'status.printFrameError' }, hintKey: 'status.printHint' });
-  }
-
-  useEffect(() => {
-    if (!printJob) return undefined;
-    const jobId = printJob.id;
-    const timer = setTimeout(() => {
-      if (!mountedRef.current) return;
-      if (printSettledRef.current === jobId) return;
-      printSettledRef.current = jobId;
-      busyRef.current = false;
-      setOutput({ status: 'error', action: 'print', text: { key: 'status.printTimeout' }, hintKey: 'status.printHint' });
-    }, PRINT_LOAD_TIMEOUT_MS);
-    return () => clearTimeout(timer);
-  }, [printJob]);
 
   async function handleGenerate(action) {
     if (busyRef.current) return;
     if (docs.length === 0 || loadingCount > 0 || !plan) return;
     busyRef.current = true;
+    // 必须在点击事件的同一轮内同步开标签页；生成 PDF 是异步的。
+    const printTab = action === 'print' ? openPrintTab() : null;
+    let printTabUsed = false;
     jobSeqRef.current += 1;
     const jobId = jobSeqRef.current;
     const initialTotal = plan.pageCount;
     setOutput({ status: 'generating', action, done: 0, total: initialTotal, jobId });
-    let handedToPrintFrame = false;
 
     try {
       const bytes = await buildOutputPdf(docs, settings, (progress) => {
@@ -1069,50 +1032,56 @@ export default function App({ t } = {}) {
       if (!Number.isFinite(byteLength) || byteLength <= 0) throw new Error(tx('status.emptyOutput'));
       if (!mountedRef.current) return;
 
-      let url = null;
-      try {
-        const blob = new Blob([bytes], { type: 'application/pdf' });
-        const filename = buildPdfFileName(tx('output.fileNamePrefix'));
+      const blob = new Blob([bytes], { type: 'application/pdf' });
+      const filename = buildPdfFileName(tx('output.fileNamePrefix'));
 
-        if (action === 'download') {
-          url = URL.createObjectURL(blob);
-          const anchor = downloadRef.current;
-          if (!anchor) throw new Error(tx('notice.unknownError'));
-          anchor.href = url;
-          anchor.download = filename;
-          anchor.click();
-          trackDownloadUrl(url);
-          url = null;
+      if (action === 'download') {
+        triggerBlobDownload(blob, filename);
+        busyRef.current = false;
+        setOutput({
+          status: 'success',
+          action: 'download',
+          text: { key: 'status.downloadStarted', params: { filename } },
+          hintKey: null,
+        });
+        return;
+      }
+
+      // 顶层 PDF 标签页由浏览器 PDF 查看器接管，不再在隐藏 iframe 上自动提交打印任务。
+      if (printTab && !printTab.closed) {
+        const url = URL.createObjectURL(blob);
+        let opened = false;
+        try {
+          printTab.location.href = url;
+          opened = true;
+        } catch {
+          revokeIfBlob(url);
+        }
+        if (opened && !printTab.closed) {
+          if (printUrlRef.current) revokeIfBlob(printUrlRef.current);
+          printUrlRef.current = url;
+          printTabUsed = true;
           busyRef.current = false;
           setOutput({
             status: 'success',
-            action: 'download',
-            text: { key: 'status.downloadStarted', params: { filename } },
-            hintKey: null,
+            action: 'print',
+            text: { key: 'status.printOpened' },
+            hintKey: 'status.printHint',
           });
-        } else {
-          url = URL.createObjectURL(blob);
-          if (printUrlRef.current) revokeIfBlob(printUrlRef.current);
-          printUrlRef.current = url;
-          url = null;
-          printSettledRef.current = null;
-          handedToPrintFrame = true;
-          setPrintJob({ id: jobId, url: printUrlRef.current });
-          setOutput({ status: 'printing', action: 'print', jobId });
+          return;
         }
-      } catch (error) {
-        if (url) revokeIfBlob(url);
-        busyRef.current = false;
-        if (mountedRef.current) {
-          const reason = errorMessage(error, tx('notice.unknownError'));
-          setOutput({
-            status: 'error',
-            action,
-            text: { key: 'status.outputFailed', params: { reason } },
-            hintKey: action === 'print' ? 'status.printHint' : null,
-          });
-        }
+        if (opened) revokeIfBlob(url);
       }
+
+      // 新标签页被拦截或无法打开时，退回为下载 PDF，避免丢失生成结果。
+      triggerBlobDownload(blob, filename);
+      busyRef.current = false;
+      setOutput({
+        status: 'success',
+        action: 'print',
+        text: { key: 'status.printWindowBlocked', params: { filename } },
+        hintKey: 'status.printHint',
+      });
     } catch (error) {
       busyRef.current = false;
       if (mountedRef.current) {
@@ -1125,7 +1094,14 @@ export default function App({ t } = {}) {
         });
       }
     } finally {
-      if (!handedToPrintFrame) busyRef.current = false;
+      busyRef.current = false;
+      if (printTab && !printTabUsed) {
+        try {
+          if (!printTab.closed) printTab.close();
+        } catch {
+          /* 浏览器不允许关闭空白标签页时忽略 */
+        }
+      }
     }
   }
 
@@ -1180,8 +1156,7 @@ export default function App({ t } = {}) {
 
   /* ---- 渲染期派生量 ---- */
   const isGenerating = output.status === 'generating';
-  const isPreparingPrint = output.status === 'printing';
-  const isBusy = isGenerating || isPreparingPrint;
+  const isBusy = isGenerating;
   const generateDisabled = isBusy || loadingCount > 0 || docs.length === 0 || !plan;
   const generatingDownload = isGenerating && output.action === 'download';
   const generatingPrint = isGenerating && output.action === 'print';
@@ -1205,15 +1180,6 @@ export default function App({ t } = {}) {
       done,
       total,
       showProgress: true,
-    };
-  } else if (output.status === 'printing') {
-    statusView = {
-      tone: 'busy',
-      icon: <span className="bps-spinner" aria-hidden="true" />,
-      text: tx('status.preparingPrint'),
-      hint: null,
-      pct: null,
-      showProgress: false,
     };
   } else if (output.status === 'success') {
     statusView = {
@@ -1294,17 +1260,14 @@ export default function App({ t } = {}) {
               className="bps-btn bps-btn-primary"
               onClick={() => handleGenerate('print')}
               disabled={generateDisabled}
-              aria-busy={generatingPrint || isPreparingPrint || undefined}
+              aria-busy={generatingPrint || undefined}
+              title={tx('actions.printTitle')}
             >
-              {isPreparingPrint || generatingPrint
+              {generatingPrint
                 ? <span className="bps-spinner bps-spinner-sm" aria-hidden="true" />
                 : <PrinterIcon size={16} />}
               <span>
-                {isPreparingPrint
-                  ? tx('actions.preparingPrint')
-                  : generatingPrint
-                    ? tx('actions.generating')
-                    : tx('actions.print')}
+                {generatingPrint ? tx('actions.generating') : tx('actions.print')}
               </span>
             </button>
           </div>
@@ -1978,20 +1941,6 @@ export default function App({ t } = {}) {
         aria-hidden="true"
         tabIndex={-1}
       />
-
-      {printJob && (
-        <iframe
-          key={printJob.id}
-          ref={printFrameRef}
-          className="bps-print-frame"
-          src={printJob.url}
-          title={tx('print.frameTitle')}
-          tabIndex={-1}
-          aria-hidden="true"
-          onLoad={handlePrintFrameLoad}
-          onError={handlePrintFrameError}
-        />
-      )}
 
       {dragActive && !isBusy && (
         <div className="bps-drop-overlay" aria-hidden="true">

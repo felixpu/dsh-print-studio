@@ -1431,16 +1431,6 @@ export const CSS = `
 
 /* ---------- 隐藏节点 ---------- */
 
-.bps-print-frame {
-  position: fixed;
-  top: 0;
-  left: -10000px;
-  width: 900px;
-  height: 1100px;
-  border: 0;
-  pointer-events: none;
-}
-
 .bps-download-anchor {
   position: absolute;
   left: 0;
