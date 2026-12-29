@@ -32,6 +32,93 @@ export const PAYMENT_FONT_TITLE_PT = 13.02;
 export const PAYMENT_FONT_BODY_PT = 10.23;
 export const PAYMENT_FONT_SMALL_PT = 9.3;
 
+/** 单份表格高度（9 行 × 10.4987mm = 94.4883mm）。 */
+export const PAYMENT_FORM_HEIGHT_MM = PAYMENT_ROW_COUNT * PAYMENT_ROW_HEIGHT_MM;
+export const PAYMENT_CONTENT_HEIGHT_MM = PAYMENT_FORM_HEIGHT_MM;
+
+/**
+ * 每页份数 k = 1 / 2 / 3 的精确版式测算：
+ * - k=1：原版式，top=12mm，宽 179.87mm，scale=1，字号 13.02/10.23/9.3pt；
+ * - k=2：原尺寸 scale=1，gap=6mm，总块高 2×94.4883+6=194.9766mm，
+ *       垂直居中 top=bottom=(297-194.9766)/2=51.0117mm，宽 179.87mm；
+ * - k=3：top=bottom=8mm，gap=4mm，可用高度 297-16-2×4=273mm，
+ *       scale=273/(3×94.4883)=91/94.4883≈0.9630822；单份高≈91.00mm、宽≈173.2296mm；
+ *       标题≈12.5393pt、正文≈9.8523pt、小字≈8.9567pt（统一按比例缩放）。
+ * 不支持每页 4 份（会缩到约 71%，正文过小）。
+ */
+export const PAYMENT_PAGE_LAYOUTS = Object.freeze({
+  1: Object.freeze({
+    perPage: 1,
+    scale: 1,
+    topMm: 12,
+    bottomMm: 0,
+    gapMm: 0,
+    formWidthMm: PAYMENT_TABLE_WIDTH_MM,
+    formHeightMm: round(PAYMENT_FORM_HEIGHT_MM, 4),
+    tableWidthMm: PAYMENT_TABLE_WIDTH_MM,
+    rowHeightMm: PAYMENT_ROW_HEIGHT_MM,
+    titlePt: PAYMENT_FONT_TITLE_PT,
+    bodyPt: PAYMENT_FONT_BODY_PT,
+    smallPt: PAYMENT_FONT_SMALL_PT,
+  }),
+  2: Object.freeze({
+    perPage: 2,
+    scale: 1,
+    topMm: 51.0117,
+    bottomMm: 51.0117,
+    gapMm: 6,
+    formWidthMm: PAYMENT_TABLE_WIDTH_MM,
+    formHeightMm: round(PAYMENT_FORM_HEIGHT_MM, 4),
+    tableWidthMm: PAYMENT_TABLE_WIDTH_MM,
+    rowHeightMm: PAYMENT_ROW_HEIGHT_MM,
+    titlePt: PAYMENT_FONT_TITLE_PT,
+    bodyPt: PAYMENT_FONT_BODY_PT,
+    smallPt: PAYMENT_FONT_SMALL_PT,
+  }),
+  3: Object.freeze({
+    perPage: 3,
+    scale: round(91 / PAYMENT_FORM_HEIGHT_MM, 6),
+    topMm: 8,
+    bottomMm: 8,
+    gapMm: 4,
+    formWidthMm: round(PAYMENT_TABLE_WIDTH_MM * (91 / PAYMENT_FORM_HEIGHT_MM), 4),
+    formHeightMm: 91,
+    tableWidthMm: round(PAYMENT_TABLE_WIDTH_MM * (91 / PAYMENT_FORM_HEIGHT_MM), 4),
+    rowHeightMm: round(91 / PAYMENT_ROW_COUNT, 4),
+    titlePt: round(PAYMENT_FONT_TITLE_PT * (91 / PAYMENT_FORM_HEIGHT_MM), 4),
+    bodyPt: round(PAYMENT_FONT_BODY_PT * (91 / PAYMENT_FORM_HEIGHT_MM), 4),
+    smallPt: round(PAYMENT_FONT_SMALL_PT * (91 / PAYMENT_FORM_HEIGHT_MM), 4),
+  }),
+});
+
+/** 规范化每页份数：仅允许 1 / 2 / 3（其他值回落到 fallback）。 */
+export function normalizePerPage(value, fallback = 2) {
+  const number = Number(value);
+  if (number === 1 || number === 2 || number === 3) return number;
+  return fallback === 1 || fallback === 3 ? fallback : 2;
+}
+
+/** 取 k 份一页的版式；支持传 1/2/3、{perPage} 或已是版式对象。 */
+export function getPaymentPageLayout(value) {
+  let perPage = value;
+  if (value && typeof value === 'object') {
+    perPage = value.perPage !== undefined ? value.perPage : value.k;
+  } else if (typeof value === 'string') {
+    const matched = value.match(/[123]/);
+    perPage = matched ? Number(matched[0]) : value;
+  }
+  const k = normalizePerPage(perPage, 1);
+  return PAYMENT_PAGE_LAYOUTS[k];
+}
+
+/** 从 options 读取每页份数：优先 perPage，兼容 layout: 1|2|3|{perPage}。 */
+function perPageFromOptions(options, fallback = 2) {
+  if (!options || typeof options !== 'object') return normalizePerPage(fallback, 2);
+  if (options.perPage !== undefined) return normalizePerPage(options.perPage, fallback);
+  if (options.layout !== undefined) return getPaymentPageLayout(options.layout).perPage;
+  return normalizePerPage(fallback, 2);
+}
+
 const COLUMN_CHARS = [13, 5.1640625, 14.6640625, 16.1640625, 17.83203125, 17.83203125, 14.6640625];
 const COLUMN_PX = [96, 41, 108, 118, 130, 130, 108];
 const PX_TO_SCALED_MM = (25.4 / 96) * PAYMENT_SCALE; // 0.2460625 mm/px
@@ -252,21 +339,30 @@ function estimateTextWidthMm(text, fontSizePt) {
   return units * emMm;
 }
 
-function fitOptionsFor(fit) {
+function fitOptionsFor(fit, layout) {
+  const scale = layout && Number.isFinite(Number(layout.scale)) ? Number(layout.scale) : 1;
+  const bodyBase = layout && Number.isFinite(Number(layout.bodyPt)) ? Number(layout.bodyPt) : PAYMENT_FONT_BODY_PT;
+  const smallBase = layout && Number.isFinite(Number(layout.smallPt)) ? Number(layout.smallPt) : PAYMENT_FONT_SMALL_PT;
+  const bodyScale = bodyBase / PAYMENT_FONT_BODY_PT;
+  const smallScale = smallBase / PAYMENT_FONT_SMALL_PT;
+  const bodySizes = [10.23, 9.6, 9.0, 8.4, 7.8, 7.2, 6.8, 6.4].map((size) => size * bodyScale);
+  const smallSizes = [9.3, 8.8, 8.2, 7.6, 7.0, 6.6].map((size) => size * smallScale);
   if (fit === 'wrapSmall') {
-    return { sizes: [9.3, 8.8, 8.2, 7.6, 7.0, 6.6], wrap: true };
+    return { sizes: smallSizes, wrap: true, scale };
   }
   if (fit === 'wrap') {
-    return { sizes: [10.23, 9.6, 9.0, 8.4, 7.8, 7.2, 6.8, 6.4], wrap: true };
+    return { sizes: bodySizes, wrap: true, scale };
   }
-  return { sizes: [10.23, 9.6, 9.0, 8.4, 7.8, 7.2, 6.8, 6.4], wrap: false };
+  return { sizes: bodySizes, wrap: false, scale };
 }
 
-function pickCellFit(text, cellWidthMm, fit) {
-  const options = fitOptionsFor(fit);
+function pickCellFit(text, cellWidthMm, fit, layout) {
+  const options = fitOptionsFor(fit, layout);
   const content = String(text == null ? '' : text);
+  const rowHeightMm = layout && Number.isFinite(Number(layout.rowHeightMm)) ? Number(layout.rowHeightMm) : PAYMENT_ROW_HEIGHT_MM;
+  const scale = options.scale || 1;
   const availableWidthMm = Math.max(1, cellWidthMm - 2.4);
-  const availableHeightMm = PAYMENT_ROW_HEIGHT_MM - 0.7;
+  const availableHeightMm = rowHeightMm - 0.7 * scale;
   const lineHeightFactor = 1.16;
   const base = options.sizes[0];
   if (!content) return { fontSizePt: base, maxLines: 1 };
@@ -282,6 +378,10 @@ function pickCellFit(text, cellWidthMm, fit) {
   return { fontSizePt: pt, maxLines };
 }
 
+function formatPt(value) {
+  return String(Math.round(Number(value) * 100) / 100);
+}
+
 /* ------------------------------ HTML 生成 ------------------------------ */
 
 export function escapeHtml(value) {
@@ -293,11 +393,15 @@ export function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-function colgroupHtml() {
-  return PAYMENT_COLUMNS.map((column) => `<col style="width:${column.widthMm}mm" />`).join('');
+function colgroupHtml(layout) {
+  const scale = layout && Number.isFinite(Number(layout.scale)) ? Number(layout.scale) : 1;
+  return PAYMENT_COLUMNS.map((column) => {
+    const width = round(column.widthMm * scale, 4);
+    return `<col style="width:${width}mm" />`;
+  }).join('');
 }
 
-function cellInnerHtml(cell, values) {
+function cellInnerHtml(cell, values, layout) {
   if (cell.kind === 'title') {
     return `<span class="pay-title">${escapeHtml(cell.text)}</span>`;
   }
@@ -310,47 +414,57 @@ function cellInnerHtml(cell, values) {
   if (fit === 'single') text = text.replace(/[\r\n\t]+/g, ' ');
   text = text.trim();
   if (!text) return '<span class="pay-content pay-content-empty"></span>';
-  const cellWidthMm = columnSpanWidthMm(cell.col, cell.span);
-  const picked = pickCellFit(text, cellWidthMm, fit);
+  const resolvedLayout = layout || PAYMENT_PAGE_LAYOUTS[1];
+  const cellWidthMm = columnSpanWidthMm(cell.col, cell.span) * resolvedLayout.scale;
+  const picked = pickCellFit(text, cellWidthMm, fit, resolvedLayout);
   const isWrap = fit === 'wrap' || fit === 'wrapSmall';
   const lineHeight = round(picked.fontSizePt * (25.4 / 72) * 1.16, 3);
-  const maxHeight = round(Math.min(PAYMENT_ROW_HEIGHT_MM - 0.6, lineHeight * picked.maxLines), 3);
+  const maxHeight = round(Math.min(resolvedLayout.rowHeightMm - 0.6 * resolvedLayout.scale, lineHeight * picked.maxLines), 3);
+  const fontSize = formatPt(picked.fontSizePt);
   if (isWrap) {
-    const style = `font-size:${picked.fontSizePt}pt;line-height:1.16;-webkit-line-clamp:${picked.maxLines};max-height:${maxHeight}mm`;
+    const style = `font-size:${fontSize}pt;line-height:1.16;-webkit-line-clamp:${picked.maxLines};max-height:${maxHeight}mm`;
     return `<span class="pay-content pay-content-wrap" style="${style}">${escapeHtml(text)}</span>`;
   }
-  const style = `font-size:${picked.fontSizePt}pt;line-height:1.16`;
+  const style = `font-size:${fontSize}pt;line-height:1.16`;
   return `<span class="pay-content pay-content-single" style="${style}">${escapeHtml(text)}</span>`;
 }
 
 /**
- * 仅渲染 A4 纸张 + 栅格表格（屏幕预览与打印稿共用同一份 HTML）。
+ * 渲染单份申请单的表格（单值页面/页内表单共用同一份栅格）。
  * values 中缺失/空值输出为空单元格；所有文字经 escapeHtml 转义。
+ * layout 可选：传入 1/2/3 或版式对象时输出带 --pay-* CSS 变量的单份块（供页级构建或缩放单独使用）；
+ * 不传 layout 时保持原单份 A4 页面 HTML 与尺寸不变（兼容旧调用/旧测试）。
  */
-export function renderPaymentSheetHtml(rawValues) {
+export function renderPaymentSheetHtml(rawValues, layout) {
   const values = normalizePaymentValues(rawValues);
+  const hasLayout = layout !== undefined && layout !== null;
+  const resolvedLayout = hasLayout ? getPaymentPageLayout(layout) : PAYMENT_PAGE_LAYOUTS[1];
   const rowsHtml = PAYMENT_ROWS.map((row) => {
     const cellsHtml = row.map((cell) => {
       if (cell.kind === 'title') {
-        return `<td class="pay-cell pay-cell-title" colspan="${cell.span}" align="center">${cellInnerHtml(cell, values)}</td>`;
+        return `<td class="pay-cell pay-cell-title" colspan="${cell.span}" align="center">${cellInnerHtml(cell, values, resolvedLayout)}</td>`;
       }
       if (cell.kind === 'label') {
         const alignClass = cell.align === 'center' ? ' pay-label-center' : ' pay-label-left';
-        return `<td class="pay-cell pay-cell-label${alignClass}" colspan="${cell.span}">${cellInnerHtml(cell, values)}</td>`;
+        return `<td class="pay-cell pay-cell-label${alignClass}" colspan="${cell.span}">${cellInnerHtml(cell, values, resolvedLayout)}</td>`;
       }
       const alignClass = cell.align === 'center' ? ' pay-align-center' : cell.align === 'right' ? ' pay-align-right' : ' pay-align-left';
       const isWrap = cell.fit === 'wrap' || cell.fit === 'wrapSmall';
       const smallClass = cell.fit === 'wrapSmall' ? ' pay-field-small' : '';
       const fitClass = isWrap ? ' pay-field-wrap' : ' pay-field-single';
-      return `<td class="pay-cell pay-cell-field${fitClass}${smallClass}${alignClass}" colspan="${cell.span}" data-field="${escapeHtml(cell.field)}">${cellInnerHtml(cell, values)}</td>`;
+      return `<td class="pay-cell pay-cell-field${fitClass}${smallClass}${alignClass}" colspan="${cell.span}" data-field="${escapeHtml(cell.field)}">${cellInnerHtml(cell, values, resolvedLayout)}</td>`;
     }).join('');
     return `<tr>${cellsHtml}</tr>`;
   }).join('');
 
+  const layoutStyle = hasLayout
+    ? ` style="--pay-sheet-width:${resolvedLayout.formWidthMm}mm;--pay-sheet-height:${resolvedLayout.formHeightMm}mm;--pay-sheet-padding-top:0mm;--pay-table-width:${resolvedLayout.tableWidthMm}mm;--pay-row-height:${resolvedLayout.rowHeightMm}mm;--pay-title-pt:${resolvedLayout.titlePt}pt;--pay-body-pt:${resolvedLayout.bodyPt}pt;--pay-small-pt:${resolvedLayout.smallPt}pt"`
+    : '';
+  const layoutAttr = hasLayout ? ` data-per-page="${resolvedLayout.perPage}"` : '';
   return [
-    '<div class="pay-sheet" data-payment-sheet>',
+    `<div class="pay-sheet" data-payment-sheet${layoutAttr}${layoutStyle}>`,
     '<table class="pay-table" role="presentation" aria-label="付款申请单">',
-    `<colgroup>${colgroupHtml()}</colgroup>`,
+    `<colgroup>${colgroupHtml(resolvedLayout)}</colgroup>`,
     `<tbody>${rowsHtml}</tbody>`,
     '</table>',
     '</div>',
@@ -489,6 +603,32 @@ export const PAYMENT_SHEET_CSS = `
   display: block;
   min-height: 1px;
 }
+
+/* 以上固定值为 k=1 兼容基线；以下变量覆盖仅在使用页级/缩放版式时由 --pay-* 覆盖，未设置时结果与基线相同。 */
+.pay-sheet {
+  width: var(--pay-sheet-width, 210mm);
+  height: var(--pay-sheet-height, 297mm);
+  padding-top: var(--pay-sheet-padding-top, 12mm);
+}
+.pay-table {
+  width: var(--pay-table-width, 179.87mm);
+}
+.pay-table tr {
+  height: var(--pay-row-height, 10.4987mm);
+}
+.pay-cell {
+  height: var(--pay-row-height, 10.4987mm);
+  font-size: var(--pay-body-pt, 10.23pt);
+}
+.pay-cell-title {
+  font-size: var(--pay-title-pt, 13.02pt);
+}
+.pay-cell-label {
+  font-size: var(--pay-body-pt, 10.23pt);
+}
+.pay-field-small .pay-content-wrap {
+  font-size: var(--pay-small-pt, 9.3pt);
+}
 `;
 
 const PAYMENT_DOC_CHROME_CSS = `
@@ -567,9 +707,93 @@ body.pay-doc {
   padding: 20px 12px 36px;
 }
 
+.pay-stage-pages {
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
 .pay-stage .pay-sheet {
   flex: none;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+}
+
+/* 页级多份版式：A4 210×297mm；每页按该页实际份数 k=1/2/3 应用对应 --pay-* 变量。 */
+.pay-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: 210mm;
+  height: 297mm;
+  padding-top: var(--pay-top, 12mm);
+  gap: var(--pay-gap, 0mm);
+  background: #ffffff;
+  color: #000000;
+  overflow: hidden;
+  flex: none;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
+.pay-stage-pages .pay-page {
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+}
+
+/* k=1：原版式 scale=1；top=12mm；表格宽 179.87mm；字体 13.02/10.23/9.3pt。 */
+.pay-page-k1 {
+  --pay-top: 12mm;
+  --pay-gap: 0mm;
+  --pay-layout-scale: 1;
+  --pay-sheet-width: 179.87mm;
+  --pay-sheet-height: 94.4883mm;
+  --pay-sheet-padding-top: 0mm;
+  --pay-table-width: 179.87mm;
+  --pay-row-height: 10.4987mm;
+  --pay-title-pt: 13.02pt;
+  --pay-body-pt: 10.23pt;
+  --pay-small-pt: 9.3pt;
+}
+
+/* k=2：scale=1；gap=6mm；总块高 194.9766mm；垂直居中 top=51.0117mm；宽 179.87mm；字体不变。 */
+.pay-page-k2 {
+  --pay-top: 51.0117mm;
+  --pay-gap: 6mm;
+  --pay-layout-scale: 1;
+  --pay-sheet-width: 179.87mm;
+  --pay-sheet-height: 94.4883mm;
+  --pay-sheet-padding-top: 0mm;
+  --pay-table-width: 179.87mm;
+  --pay-row-height: 10.4987mm;
+  --pay-title-pt: 13.02pt;
+  --pay-body-pt: 10.23pt;
+  --pay-small-pt: 9.3pt;
+}
+
+/* k=3：top/bottom=8mm；gap=4mm；可用高度 273mm；scale≈0.963082；单份 173.2296×91mm；
+   标题≈12.5393pt、正文≈9.8523pt、小字≈8.9567pt；总块高 281mm。 */
+.pay-page-k3 {
+  --pay-top: 8mm;
+  --pay-gap: 4mm;
+  --pay-layout-scale: 0.963082;
+  --pay-sheet-width: 173.2296mm;
+  --pay-sheet-height: 91mm;
+  --pay-sheet-padding-top: 0mm;
+  --pay-table-width: 173.2296mm;
+  --pay-row-height: 10.1111mm;
+  --pay-title-pt: 12.5393pt;
+  --pay-body-pt: 9.8523pt;
+  --pay-small-pt: 8.9567pt;
+}
+
+.pay-page .pay-sheet {
+  flex: none;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+  break-after: auto;
+  page-break-after: auto;
 }
 
 /* 预览 iframe：只显示纸张，无工具栏/灰底/阴影，不滚动。 */
@@ -593,7 +817,20 @@ body.pay-doc-preview .pay-stage .pay-sheet {
   box-shadow: none;
 }
 
-/* 打印稿：仅保留 A4 单页与表格；隐藏工具栏/灰底/阴影。 */
+body.pay-doc-preview .pay-stage-pages .pay-page {
+  box-shadow: none;
+}
+
+body.pay-doc-preview.pay-doc-preview-multi {
+  height: auto;
+  overflow: visible;
+}
+
+body.pay-doc-preview .pay-stage-pages {
+  gap: 0;
+}
+
+/* 打印稿：@page A4 portrait；单值旧路径保持单页；页级数组按每页 k 版式，页间强制分页，最后一页不额外分页。 */
 @page {
   size: A4 portrait;
   margin: 0;
@@ -608,6 +845,11 @@ body.pay-doc-preview .pay-stage .pay-sheet {
     height: 297mm;
     overflow: hidden;
   }
+  html.pay-html-multi,
+  html.pay-html-multi body.pay-doc-multi {
+    height: auto !important;
+    overflow: visible !important;
+  }
   body.pay-doc {
     background: #ffffff !important;
   }
@@ -619,11 +861,43 @@ body.pay-doc-preview .pay-stage .pay-sheet {
     padding: 0 !important;
     margin: 0 !important;
   }
+  .pay-stage-pages {
+    gap: 0 !important;
+  }
   .pay-stage .pay-sheet {
     box-shadow: none !important;
     margin: 0 !important;
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+  .pay-page {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    box-sizing: border-box !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    margin: 0 !important;
+    padding-top: var(--pay-top, 12mm) !important;
+    gap: var(--pay-gap, 0mm) !important;
+    overflow: hidden !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .pay-page .pay-sheet {
+    box-shadow: none !important;
+    margin: 0 !important;
+    break-after: auto !important;
+    page-break-after: auto !important;
+  }
+  .pay-stage-pages .pay-page:not(:last-child) {
+    break-after: page;
+    page-break-after: always;
+  }
+  .pay-stage-pages .pay-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
   }
 }
 
@@ -636,7 +910,14 @@ body.pay-doc-preview .pay-stage .pay-sheet {
   body.pay-doc:not(.pay-doc-preview) .pay-sheet {
     margin: 0 auto;
   }
+  .pay-stage-pages {
+    gap: 14px;
+  }
+  .pay-stage-pages .pay-page {
+    margin: 0 auto;
+  }
 }
+
 `;
 
 /** 打印稿/预览使用的完整 CSS（包含纸张表格 + 屏幕工具栏 + 打印媒体规则）。 */
@@ -645,40 +926,131 @@ export const PAYMENT_DOC_CSS = `${PAYMENT_SHEET_CSS}${PAYMENT_DOC_CHROME_CSS}`;
 const PRINT_TEXT = {
   zh: {
     toolbarTitle: '付款申请单',
+    toolbarTitleMulti: '付款申请单 · 共 {pages} 页 · 每页 {perPage} 份',
     printButton: '打印 / 另存为 PDF',
     hint: '点击「打印 / 另存为 PDF」后，在浏览器打印对话框中选择打印机，或选择「另存为 PDF」保存到本机。表单内容不会上传。',
+    hintMulti: '点击「打印 / 另存为 PDF」后，在浏览器打印对话框中选择打印机，或选择「另存为 PDF」。共 {pages} 页、每页 {perPage} 份（末页按实际份数排版）；打印时请确保全部页面输出，每页对应各自版式；表单内容不会上传。',
   },
   en: {
     toolbarTitle: 'Payment request',
+    toolbarTitleMulti: 'Payment request · {pages} pages · {perPage} per page',
     printButton: 'Print / Save as PDF',
     hint: 'Click “Print / Save as PDF”, then choose a printer or “Save as PDF” in the browser print dialog. This document is generated locally and is never uploaded.',
+    hintMulti: 'Click “Print / Save as PDF”, then choose a printer or “Save as PDF”. {pages} pages total, {perPage} per page (the last page uses its actual count); make sure all pages are printed with their own layout. This document is generated locally and is never uploaded.',
   },
 };
 
+function formatPrintText(template, vars) {
+  let text = String(template || '');
+  for (const key of Object.keys(vars || {})) {
+    text = text.split(`{${key}}`).join(String(vars[key] === undefined || vars[key] === null ? '' : vars[key]));
+  }
+  return text;
+}
+
+function toolbarHtmlFor(text, title, hint, enabled) {
+  if (!enabled) return '';
+  return [
+    '<header class="pay-toolbar">',
+    `<strong class="pay-toolbar-title">${escapeHtml(title)}</strong>`,
+    `<button type="button" class="pay-toolbar-btn" onclick="window.print()">${escapeHtml(text.printButton)}</button>`,
+    `<p class="pay-toolbar-hint">${escapeHtml(hint)}</p>`,
+    '</header>',
+  ].join('');
+}
+
+/**
+ * 兼容单值对象或 values 数组（空数组回落为 1 张空白页，避免生成无效文档）。
+ */
+export function normalizePaymentValuesList(rawValuesOrArray) {
+  if (Array.isArray(rawValuesOrArray)) {
+    if (rawValuesOrArray.length === 0) return [normalizePaymentValues({})];
+    return rawValuesOrArray.map((item) => normalizePaymentValues(item));
+  }
+  return [normalizePaymentValues(rawValuesOrArray)];
+}
+
+/**
+ * 页级构建：把同一页的 1/2/3 份申请单放进一张 A4 `.pay-page`，按该页实际份数 k 应用对应版式
+ * （k=1 原版；k=2 原尺寸垂直居中；k=3 缩放到 173.2296×91mm）。
+ * pageValues 为该页的 values 数组（1..3 份；超过 3 份会抛出可读错误）。
+ * options: { layout?: 1|2|3|{perPage}, perPage?: 1|2|3 }；layout.perPage 与实际份数不一致时仍按实际份数排版。
+ */
+export function buildPaymentPageHtml(pageValues, options = {}) {
+  const list = normalizePaymentValuesList(pageValues);
+  if (list.length > 3) throw new Error('每页最多 3 份申请单，请使用 buildPaymentPrintHtml 自动分页');
+  const k = list.length;
+  const requested = options && options.layout !== undefined
+    ? options.layout
+    : (options && options.perPage !== undefined ? options.perPage : undefined);
+  const requestedLayout = requested !== undefined && requested !== null ? getPaymentPageLayout(requested) : null;
+  const layout = requestedLayout && requestedLayout.perPage === k ? requestedLayout : PAYMENT_PAGE_LAYOUTS[k];
+  const pageClass = `pay-page pay-page-k${k}`;
+  const formsHtml = list.map((values) => renderPaymentSheetHtml(values, layout)).join('');
+  return `<div class="${pageClass}" data-payment-page data-per-page="${k}">${formsHtml}</div>`;
+}
+
 /**
  * 生成完整独立的打印稿 HTML（新标签页直接 document.write，或下载为 .html 打开）。
- * options: { lang?: 'zh'|'en', toolbar?: boolean, preview?: boolean }
+ * - rawValuesOrArray 为单个 values 对象：保持原单份 A4 行为（旧测试/旧调用完全兼容）；
+ * - rawValuesOrArray 为 values 数组：按 options.perPage（1/2/3，默认 2）分组分页，每页按实际份数 k 应用版式；
+ *   总页数 = ceil(份数 / perPage)，每页一个 `.pay-page`，页间强制分页，最后一页不额外分页。
+ * options: { lang?: 'zh'|'en', toolbar?: boolean, preview?: boolean, perPage?: 1|2|3 }
  * 打印稿包含屏幕工具栏按钮（onclick="window.print()"），但绝不自动调用 window.print()。
  */
-export function buildPaymentPrintHtml(rawValues, options = {}) {
-  const values = normalizePaymentValues(rawValues);
+export function buildPaymentPrintHtml(rawValuesOrArray, options = {}) {
   const lang = options.lang === 'en' ? 'en' : 'zh';
   const text = PRINT_TEXT[lang];
   const preview = Boolean(options.preview);
   const toolbar = options.toolbar !== false && !preview;
-  const bodyClass = preview ? 'pay-doc pay-doc-preview' : 'pay-doc';
-  const toolbarHtml = toolbar
-    ? [
-      '<header class="pay-toolbar">',
-      `<strong class="pay-toolbar-title">${escapeHtml(text.toolbarTitle)}</strong>`,
-      `<button type="button" class="pay-toolbar-btn" onclick="window.print()">${escapeHtml(text.printButton)}</button>`,
-      `<p class="pay-toolbar-hint">${escapeHtml(text.hint)}</p>`,
-      '</header>',
-    ].join('')
-    : '';
+  const isArray = Array.isArray(rawValuesOrArray);
+
+  if (!isArray) {
+    // 旧单值路径：单份 A4 原版式，HTML 结构与 class 保持完全兼容。
+    const values = normalizePaymentValues(rawValuesOrArray);
+    const bodyClass = preview ? 'pay-doc pay-doc-preview' : 'pay-doc';
+    const toolbarHtml = toolbarHtmlFor(text, text.toolbarTitle, text.hint, toolbar);
+    return [
+      '<!doctype html>',
+      `<html lang="${lang === 'en' ? 'en' : 'zh-CN'}">`,
+      '<head>',
+      '<meta charset="utf-8" />',
+      '<meta name="viewport" content="width=device-width, initial-scale=1" />',
+      `<title>${escapeHtml(PAYMENT_TITLE)}</title>`,
+      `<style>${PAYMENT_DOC_CSS}</style>`,
+      '</head>',
+      `<body class="${bodyClass}">`,
+      toolbarHtml,
+      `<main class="pay-stage">${renderPaymentSheetHtml(values)}</main>`,
+      '</body>',
+      '</html>',
+    ].join('');
+  }
+
+  // 批量/分页路径：按 perPage 分组，页数 = ceil(份数/perPage)；每页按实际 k 版式。
+  const valuesList = normalizePaymentValuesList(rawValuesOrArray);
+  const perPage = perPageFromOptions(options, 2);
+  const pages = [];
+  for (let start = 0; start < valuesList.length; start += perPage) {
+    pages.push(valuesList.slice(start, start + perPage));
+  }
+  const pageCount = pages.length;
+  const formCount = valuesList.length;
+  const multi = pageCount > 1;
+  const declaredPerPage = pageCount > 1 || formCount >= perPage ? perPage : formCount;
+  const htmlOpenTag = multi
+    ? `<html lang="${lang === 'en' ? 'en' : 'zh-CN'}" class="pay-html pay-html-multi">`
+    : `<html lang="${lang === 'en' ? 'en' : 'zh-CN'}">`;
+  const bodyClass = preview
+    ? `pay-doc pay-doc-preview${multi ? ' pay-doc-preview-multi' : ''}`
+    : `pay-doc pay-doc-pages${multi ? ' pay-doc-multi' : ''}`;
+  const toolbarTitle = formatPrintText(text.toolbarTitleMulti, { pages: pageCount, perPage: declaredPerPage });
+  const hint = formatPrintText(text.hintMulti, { pages: pageCount, perPage: declaredPerPage });
+  const toolbarHtml = toolbarHtmlFor(text, toolbarTitle, hint, toolbar);
+  const pagesHtml = pages.map((slice) => buildPaymentPageHtml(slice, { perPage: slice.length })).join('');
   return [
     '<!doctype html>',
-    `<html lang="${lang === 'en' ? 'en' : 'zh-CN'}">`,
+    htmlOpenTag,
     '<head>',
     '<meta charset="utf-8" />',
     '<meta name="viewport" content="width=device-width, initial-scale=1" />',
@@ -687,21 +1059,32 @@ export function buildPaymentPrintHtml(rawValues, options = {}) {
     '</head>',
     `<body class="${bodyClass}">`,
     toolbarHtml,
-    `<main class="pay-stage">${renderPaymentSheetHtml(values)}</main>`,
+    `<main class="pay-stage pay-stage-pages">${pagesHtml}</main>`,
     '</body>',
     '</html>',
   ].join('');
 }
 
-/** 预览用文档：与打印稿同一套 HTML/CSS，只是不显示工具栏/灰底/阴影。 */
-export function buildPaymentPreviewHtml(rawValues, options = {}) {
-  return buildPaymentPrintHtml(rawValues, { ...options, toolbar: false, preview: true });
+/**
+ * 预览用文档：与打印稿同一套 HTML/CSS，只是不显示工具栏/灰底/阴影。
+ * 单值对象保持旧单页输出；数组（如当前页 slice）使用页级构建，与打印稿同一页版式。
+ */
+export function buildPaymentPreviewHtml(rawValuesOrArray, options = {}) {
+  return buildPaymentPrintHtml(rawValuesOrArray, { ...options, toolbar: false, preview: true });
 }
 
-/** 回退下载用的打印稿文件名：付款申请单-YYYY-MM-DD.html */
-export function paymentPrintFileName(rawValues) {
-  const values = normalizePaymentValues(rawValues);
+/**
+ * 回退下载文件名：
+ * - 单份：付款申请单-YYYY-MM-DD.html（保持原规则）；
+ * - 多份：付款申请单-YYYY-MM-DD-{份数}份-{页数}页.html（页数 = ceil(份数/perPage)）。
+ */
+export function paymentPrintFileName(rawValuesOrArray, options = {}) {
+  const sheets = normalizePaymentValuesList(rawValuesOrArray);
+  const values = sheets[0];
   const date = formatPaymentDate(values.date) || localTodayIso();
   const safeDate = date.replace(/[^0-9A-Za-z_-]+/g, '-') || 'blank';
-  return `付款申请单-${safeDate}.html`;
+  if (sheets.length <= 1) return `付款申请单-${safeDate}.html`;
+  const perPage = perPageFromOptions(options, 2);
+  const pageCount = Math.max(1, Math.ceil(sheets.length / perPage));
+  return `付款申请单-${safeDate}-${sheets.length}份-${pageCount}页.html`;
 }

@@ -1740,6 +1740,229 @@ export const TOOLBOX_CSS = `
   cursor: not-allowed;
 }
 
+/* ==========================================================================
+   多份申请单：份列表 / 操作条 / 每页份数 / 预览翻页
+   ========================================================================== */
+
+.tbox-forms-panel {
+  padding: 11px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tbox-forms-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  min-width: 0;
+}
+
+.tbox-forms-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: 2px 2px 3px;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--dsw-alias-border-l2) 80%, transparent) transparent;
+}
+
+.tbox-forms-tabs::-webkit-scrollbar {
+  height: 5px;
+}
+
+.tbox-forms-tabs::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dsw-alias-border-l2) 80%, transparent);
+}
+
+.tbox-form-chip {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 40%, var(--dsw-alias-bg-layer-1));
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tbox-form-chip:hover {
+  color: var(--dsw-alias-label-primary);
+  border-color: var(--dsw-alias-border-l2);
+}
+
+.tbox-form-chip.is-active {
+  color: var(--dsw-alias-brand-primary);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, var(--dsw-alias-bg-layer-1));
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 42%, var(--dsw-alias-border-l1));
+  box-shadow: 0 2px 8px -5px color-mix(in srgb, var(--dsw-alias-brand-primary) 65%, transparent);
+}
+
+.tbox-forms-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.tbox-forms-actions .bps-btn {
+  min-height: 30px;
+  padding: 0 9px;
+  font-size: 11.5px;
+  gap: 5px;
+}
+
+.tbox-form-delete-btn:hover:not(:disabled) {
+  color: var(--dsw-alias-state-error-primary);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, var(--dsw-alias-border-l1));
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, var(--dsw-alias-bg-layer-1));
+}
+
+.tbox-forms-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+.tbox-forms-summary {
+  min-width: 0;
+  font-size: 11.5px;
+  font-weight: 560;
+  line-height: 1.45;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.tbox-per-page {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: none;
+  min-width: 0;
+}
+
+.tbox-per-page-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-secondary);
+  white-space: nowrap;
+}
+
+.tbox-per-page-options {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 60%, var(--dsw-alias-bg-layer-2));
+}
+
+.tbox-per-page-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.tbox-per-page-btn:hover {
+  color: var(--dsw-alias-label-primary);
+}
+
+.tbox-per-page-btn.is-active {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-1);
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 35%, var(--dsw-alias-border-l1));
+}
+
+.tbox-form-chip:focus-visible,
+.tbox-per-page-btn:focus-visible,
+.tbox-pager-btn:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
+.tbox-preview-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 40%, var(--dsw-alias-bg-layer-1));
+}
+
+.tbox-pager-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.tbox-pager-btn:hover:not(:disabled) {
+  color: var(--dsw-alias-label-primary);
+  border-color: var(--dsw-alias-border-l2);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, var(--dsw-alias-bg-layer-1));
+}
+
+.tbox-pager-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.tbox-pager-indicator {
+  min-width: 90px;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--dsw-alias-label-primary);
+  white-space: nowrap;
+}
+
 /* ---------- 隐藏下载锚点 ---------- */
 
 .tbox-visually-hidden {
@@ -1947,6 +2170,49 @@ export const TOOLBOX_CSS = `
   .tbox-account-info { grid-template-columns: minmax(0, 1fr); }
   .tbox-role-badge { display: none; }
   .tbox-account-btn span { font-size: 11px; }
+}
+
+
+/* ---------- 多份申请单响应式 ---------- */
+
+@media (max-width: 760px) {
+  .tbox-forms-panel {
+    padding: 10px 11px 9px;
+  }
+  .tbox-forms-tabs {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .tbox-forms-actions {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+  .tbox-forms-actions .bps-btn {
+    flex: 1 1 auto;
+    min-height: 32px;
+    justify-content: center;
+    padding: 0 8px;
+  }
+  .tbox-forms-meta-row {
+    align-items: flex-start;
+  }
+  .tbox-preview-pager {
+    margin-bottom: 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  .tbox-forms-meta-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .tbox-per-page {
+    justify-content: space-between;
+  }
+  .tbox-forms-summary {
+    font-size: 11px;
+  }
 }
 
 /* ---------- 动效 ---------- */
