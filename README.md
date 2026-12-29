@@ -18,6 +18,18 @@ dsh plugin --profile web add github:felixpu/dsh-print-studio
 
 装完后刷新页面即可生效。本插件是纯客户端插件，不需要额外的宿主服务。
 
+## 网页版 / PWA（无需 DSH）
+
+同事电脑没有 DSH 时，可以直接用独立网页版：
+
+**<https://felixpu.github.io/dsh-print-studio/>**
+
+- 无需安装 DSH、Node 或服务器；Windows / macOS 的现代浏览器都可直接使用，文件同样只在本机处理。
+- **Chrome / Edge**：打开后点右下角「安装到桌面」（若浏览器未显示，可用地址栏右侧的安装图标），即可作为独立窗口应用从桌面启动。
+- **Safari（macOS）**：选择「文件 → 添加到程序坞」；iPhone / iPad 用「分享 → 添加到主屏幕」。
+- 首次打开需要联网，之后 Service Worker 会缓存应用壳以支持离线打开。应用更新后刷新即可生效。
+- 网页版与 DSH 插件是不同站点来源：网页版历史保存在网页版自己的 IndexedDB，最多 30 条，与 DSH 里的历史互不相通，也不会上传到服务器。
+
 ## 功能
 
 - **侧栏入口**：在 DSH 左侧栏的全局导航区显示「批量打印」，与「自动化任务」使用同一套面板机制。
@@ -52,9 +64,10 @@ dsh plugin --profile web add github:felixpu/dsh-print-studio
 ```sh
 npm install
 npm run build   # 生成 client/client.js
+npm run build:web # 生成独立静态 PWA 到 site/
 npm test        # 排版与引擎测试
 ```
 
-源码位于 `src/shared/layout.js`（纯排版）、`src/client/engine.js`（PDF / 图片引擎）、`src/client/history.js`（IndexedDB 历史存储）、`src/client/App.js`（工作区界面）。安装到 DSH 的 web profile 后，可在 **插件** 页面看到「批量打印」及详情说明；修改 `client/client.js` 后重新启用该插件行即可热重载。
+源码位于 `src/shared/layout.js`（纯排版）、`src/client/engine.js`（PDF / 图片引擎）、`src/client/history.js`（IndexedDB 历史存储）、`src/client/App.js`（工作区界面）、`src/standalone/`（独立网页/PWA 入口）。`npm run build:web` 由 GitHub Actions 的 `.github/workflows/pages.yml` 自动部署到 GitHub Pages。安装到 DSH 的 web profile 后，可在 **插件** 页面看到「批量打印」及详情说明；修改 `client/client.js` 后重新启用该插件行即可热重载。
 
 内部接口见 `docs/ENGINE-CONTRACT.md`。

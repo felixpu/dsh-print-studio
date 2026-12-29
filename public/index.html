@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>批量打印</title>
+  <meta name="description" content="批量打印：把 PDF 与图片按自定义版式拼版、预览、下载或打印。文件只在本机浏览器处理，不上传服务器。" />
+  <meta name="app-version" content="__VERSION__" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f3f6fb" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="application-name" content="批量打印" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="批量打印" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" sizes="180x180" />
+  <style>
+    /* ==========================================================================
+       独立静态壳的样式：只做主题 token、页面基础布局与安装按钮。
+       应用本体（.bps-*）的样式由 App.js 自带；这里不引入任何 DSH 宿主样式。
+       ========================================================================== */
+
+    :root {
+      color-scheme: light dark;
+      /* 亮色：浅灰蓝底 / 白卡片 / 蓝色主按钮 */
+      --dsw-alias-bg-base: #f3f6fb;
+      --dsw-alias-bg-layer-1: #ffffff;
+      --dsw-alias-bg-layer-2: #e9eff7;
+      --dsw-alias-bg-overlay: #e3eaf4;
+      --dsw-alias-border-l1: #e2e8f2;
+      --dsw-alias-border-l2: #c7d3e3;
+      --dsw-alias-brand-primary: #2563eb;
+      --dsw-alias-label-primary: #0f1b2d;
+      --dsw-alias-label-secondary: #51617a;
+      --dsw-alias-state-error-primary: #dc2626;
+      --dsw-alias-state-success-primary: #15803d;
+      --dsw-alias-state-warn-primary: #b45309;
+      --dsw-alias-state-idle-primary: #0284c7;
+      --dsw-specific-sidebar-fill: #eef2f8;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        /* 暗色：深蓝黑底 / 浅文字 / 提亮的主色，主按钮为亮蓝底 + 深色字 */
+        --dsw-alias-bg-base: #0b1220;
+        --dsw-alias-bg-layer-1: #121b2d;
+        --dsw-alias-bg-layer-2: #1a2538;
+        --dsw-alias-bg-overlay: #202e47;
+        --dsw-alias-border-l1: rgba(148, 163, 184, 0.16);
+        --dsw-alias-border-l2: rgba(148, 163, 184, 0.3);
+        --dsw-alias-brand-primary: #6ea8ff;
+        --dsw-alias-label-primary: #e7eefb;
+        --dsw-alias-label-secondary: #9db0cc;
+        --dsw-alias-state-error-primary: #f87171;
+        --dsw-alias-state-success-primary: #4ade80;
+        --dsw-alias-state-warn-primary: #fbbf24;
+        --dsw-alias-state-idle-primary: #38bdf8;
+        --dsw-specific-sidebar-fill: #0e1626;
+      }
+    }
+
+    html,
+    body,
+    #app {
+      height: 100%;
+      margin: 0;
+    }
+
+    html {
+      background: var(--dsw-alias-bg-base);
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      accent-color: var(--dsw-alias-brand-primary);
+    }
+
+    body {
+      background: var(--dsw-alias-bg-base);
+      color: var(--dsw-alias-label-primary);
+      font-family:
+        -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+        "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", Roboto, "Helvetica Neue",
+        Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overscroll-behavior-y: none;
+    }
+
+    #app {
+      min-height: 100%;
+    }
+
+    noscript {
+      display: block;
+      margin: 48px auto;
+      max-width: 420px;
+      padding: 16px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      background: var(--dsw-alias-bg-layer-1);
+      color: var(--dsw-alias-label-primary);
+      text-align: center;
+    }
+
+    /* ---------- PWA 安装提示按钮（仅 beforeinstallprompt 可用时由 main.jsx 挂载） ---------- */
+
+    .bps-install-btn {
+      position: fixed;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 42%, var(--dsw-alias-border-l1));
+      background: var(--dsw-alias-bg-layer-1);
+      color: var(--dsw-alias-brand-primary);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow:
+        0 10px 26px -14px color-mix(in srgb, var(--dsw-alias-label-primary) 55%, transparent),
+        0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent);
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .bps-install-btn:hover {
+      background: color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, var(--dsw-alias-bg-layer-1));
+      border-color: var(--dsw-alias-brand-primary);
+    }
+
+    .bps-install-btn:active {
+      transform: translateY(1px);
+    }
+
+    .bps-install-btn:focus-visible {
+      outline: 2px solid var(--dsw-alias-brand-primary);
+      outline-offset: 2px;
+    }
+
+    .bps-install-btn[hidden] {
+      display: none;
+    }
+
+    .bps-install-icon {
+      display: inline-flex;
+      flex: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bps-install-btn {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <noscript>需要启用 JavaScript 才能使用「批量打印」。</noscript>
+  <script src="./assets/app.js"></script>
+</body>
+</html>
