@@ -1,8 +1,8 @@
-# 批量打印 · dsh-print-studio
+# 打印工具箱 · dsh-print-studio
 
-把多份 PDF 和图片排在同一张纸上再打印的 DSH Web 插件，适合发票、回单等「一页两票」场景。
+独立 PWA 打印工具箱，同时提供 DSH Web 插件。当前包含「自由排版打印」（PDF / 图片自由拼版）与「付款申请单」（Excel 模板还原、基础资料自动回填）。
 
-## 安装
+## DSH 插件安装（可选）
 
 从 npm 安装到 DSH profile（以 `web` 为例）：
 
@@ -18,19 +18,27 @@ dsh plugin --profile web add github:felixpu/dsh-print-studio
 
 装完后刷新页面即可生效。本插件是纯客户端插件，不需要额外的宿主服务。
 
-## 网页版 / PWA（无需 DSH）
+## 网页版 / PWA（需登录，无需 DSH）
 
-同事电脑没有 DSH 时，可以直接用独立网页版：
+同事电脑没有 DSH 时，使用独立网页版：
 
-**<https://felixpu.github.io/dsh-print-studio/>**
+**<https://dsh-print-toolbox.pages.dev>**
 
-![批量打印网页版（右下角可安装到桌面）](docs/pwa-preview.png)
+![打印工具箱网页版（右下角可安装到桌面）](docs/pwa-preview.png)
 
-- 无需安装 DSH、Node 或服务器；Windows / macOS 的现代浏览器都可直接使用，文件同样只在本机处理。
+- 运行在 **Cloudflare Pages / Functions / D1 免费线路**，无需自建服务器、无需安装 DSH；Windows / macOS 的现代浏览器都可使用，文件和打印数据仍只在本机处理。
+- **首次访问**且数据库为空时，页面会要求创建管理员账号；之后管理员在工具箱右上角「账号管理」里添加同事账号、初始密码和允许使用的工具（自由排版打印 / 付款申请单）。新账号和重置密码后的账号首次登录必须修改密码。
+- 账号是站内自建用户名密码；登录、改密、账号管理和按工具权限由 Cloudflare Functions + D1 控制。
 - **Chrome / Edge**：打开后点右下角「安装到桌面」（若浏览器未显示，可用地址栏右侧的安装图标），即可作为独立窗口应用从桌面启动。
 - **Safari（macOS）**：选择「文件 → 添加到程序坞」；iPhone / iPad 用「分享 → 添加到主屏幕」。
 - 首次打开需要联网，之后 Service Worker 会缓存应用壳以支持离线打开。应用更新后刷新即可生效。
-- 网页版与 DSH 插件是不同站点来源：网页版历史保存在网页版自己的 IndexedDB，最多 30 条，与 DSH 里的历史互不相通，也不会上传到服务器。
+- 网页版与 DSH 插件是不同站点来源，历史不互通；账号切换时，本机打印历史按账号 ID 分库、付款基础资料按账号 ID 分 key，彼此隔离；退出登录会清理认证缓存和 Service Worker，不会删除各账号的业务数据。
+- 安全基线与部署步骤见 [`docs/AUTH.md`](docs/AUTH.md)：PBKDF2 在浏览器端派生、服务端快速加盐哈希、登录失败限流锁定、HttpOnly/Secure 会话 Cookie、管理员/普通用户权限校验、安全响应头。
+
+网页版顶部有两个工具：
+
+- **自由排版打印**：PDF / 图片自由拼版、实时预览、打印稿与下载（下文「功能」主要介绍此工具）。
+- **付款申请单**：按 `付款申请单.xltx` 还原的 A4 纵向单页表单，支持常用付款/收款单位、默认部门/经办人自动回填、手动维护基础资料、实时预览及顶层打印稿。
 
 ## 功能
 
@@ -51,6 +59,20 @@ dsh plugin --profile web add github:felixpu/dsh-print-studio
 5. 点击 **打印**，在新标签页的 PDF 查看器中点击打印，确认目标打印机在线并核对份数；或 **下载 PDF** 后再打印。
 6. 点击顶部 **历史记录** 可查看过往输出：输入关键词搜索（文件名、来源文件、动作、日期、版式），点 **重新打印** 打开当时保存的拼版 PDF，或点删除图标移除该条记录。
 
+## 付款申请单（网页版）
+
+1. 打开网页版，切换到顶部「付款申请单」。
+2. 在表单中填写部门、日期、金额、收款/付款信息等；日期默认当天。常用单位可在「基础资料」中新增、编辑、删除、搜索和设为默认。
+3. 填好新的收款单位/付款单位后，点旁边的「保存为常用收款单位」/「保存为常用付款单位」，下次直接从下拉选择并自动带出银行账号、开户银行、税号、地址电话。
+4. 点击 **打印申请单** 会在新标签页打开 A4 打印稿；在该页点击「打印 / 另存为 PDF」。不会自动向打印机提交任务，若新标签页被拦截会自动下载同一份打印稿 HTML。
+5. 点击打印时会把当前付款/收款单位（若匹配已保存资料）、部门和经办人记住为下次默认值；日期每次默认为当天，金额、付款理由与签字栏不会沿用上次内容。
+
+说明：
+
+- 版式来自本仓库解析的 `付款申请单.xltx`（A4 纵向、7 列 9 行、15 个合并区、宋体、细黑边框）；Excel 分页预览的「第 1 页」不会出现在打印稿中。当前字段归属按模板布局：左侧开户银行/银行账号属于收款单位，右侧税号/地址电话属于付款单位。
+- 基础资料保存在本机浏览器 `localStorage`（无账号 DSH 场景为 `print-toolbox:payment-request:base-info:v1`；登录网页版时键名带当前账号 ID）；换账号、换电脑/浏览器或清除站点数据后不共享，也不会上传服务器。当前版本输出为打印 / 另存为 PDF，不回写 `.xlsx`；模板外的任意 Excel 版式尚未支持。
+- 打印稿使用系统可用的宋体/衬线回退字体；打印时请选择 A4 纵向并在系统对话框关闭额外缩放。
+
 ## 说明与限制
 
 - 所有文件只在本机浏览器内处理，不会上传到网络；关闭页面后待打队列与排版设置不保留。
@@ -67,9 +89,10 @@ dsh plugin --profile web add github:felixpu/dsh-print-studio
 npm install
 npm run build   # 生成 client/client.js
 npm run build:web # 生成独立静态 PWA 到 site/
+npm run dev:cf  # 本地启动 Pages Functions + 本地 D1，http://127.0.0.1:8788
 npm test        # 排版与引擎测试
 ```
 
-源码位于 `src/shared/layout.js`（纯排版）、`src/client/engine.js`（PDF / 图片引擎）、`src/client/history.js`（IndexedDB 历史存储）、`src/client/App.js`（工作区界面）、`src/standalone/`（独立网页/PWA 入口）。`npm run build:web` 由 GitHub Actions 的 `.github/workflows/pages.yml` 自动部署到 GitHub Pages。安装到 DSH 的 web profile 后，可在 **插件** 页面看到「批量打印」及详情说明；修改 `client/client.js` 后重新启用该插件行即可热重载。
+源码位于 `src/shared/layout.js`（纯排版）、`src/client/engine.js`（PDF / 图片引擎）、`src/client/history.js`（IndexedDB 历史存储）、`src/client/App.js`（自由排版工作区）、`src/standalone/`（登录启动、打印工具箱、付款申请单模板、基础资料与客户端密码派生）、`functions/` + `migrations/` + `wrangler.toml`（Cloudflare Pages Functions/D1 认证授权后端）。认证版由 Cloudflare Pages 部署；GitHub Pages 旧展示页不再自动覆盖。安装到 DSH 的 web profile 后，可在 **插件** 页面看到「批量打印」及详情说明；修改 `client/client.js` 后重新启用该插件行即可热重载。
 
-内部接口见 `docs/ENGINE-CONTRACT.md`。
+内部接口见 `docs/ENGINE-CONTRACT.md`，账号与部署说明见 `docs/AUTH.md`。

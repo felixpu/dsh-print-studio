@@ -1,8 +1,8 @@
 name: Deploy print studio PWA
 
 on:
-  push:
-    branches: [main]
+  # 认证版通过 Cloudflare Pages/Workers 部署；不要从 main 自动覆盖 GitHub Pages。
+  # 保留手动触发仅用于回滚/维护旧的公开静态展示页，需先确认认证依赖不会发布到这里。
   workflow_dispatch:
 
 permissions:

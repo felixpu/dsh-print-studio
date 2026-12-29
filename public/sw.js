@@ -30,9 +30,15 @@ const PRECACHE_URLS = [
 ];
 
 const SW_PATH = new URL('./sw.js', self.location.href).pathname;
+const API_PREFIX = new URL('./api/', self.location.href).pathname;
+const SCOPE_PATH = new URL('./', self.location.href).pathname;
+const INDEX_PATH = new URL('./index.html', self.location.href).pathname;
 
 function isCacheable(response) {
-  return !!response && response.ok && (response.type === 'basic' || response.type === 'default');
+  return !!response
+    && response.ok
+    && !response.redirected
+    && (response.type === 'basic' || response.type === 'default');
 }
 
 self.addEventListener('install', (event) => {
@@ -62,15 +68,19 @@ self.addEventListener('activate', (event) => {
 
 async function handleNavigate(request) {
   const cache = await caches.open(CACHE_NAME);
+  const requestedUrl = new URL(request.url);
+  const wantsAppShell = requestedUrl.pathname === SCOPE_PATH || requestedUrl.pathname === INDEX_PATH;
   try {
     const response = await fetch(request);
-    if (isCacheable(response)) {
+    if (wantsAppShell && isCacheable(response)) {
       const copy = response.clone();
       cache.put(INDEX_URL, copy).catch(() => {});
     }
     return response;
   } catch (error) {
     // 离线（或网络失败）：回退到预缓存的页面壳；任何 ?lang= 等查询串都复用同一份 index.html。
+    // 登录页导航不回退应用壳，避免未登录或会话过期时绕过认证。
+    if (!wantsAppShell) throw error;
     const cached = (await cache.match(INDEX_URL)) || (await cache.match('./'));
     if (cached) return cached;
     throw error;
@@ -112,6 +122,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
   if (url.pathname === SW_PATH) return; // SW 脚本自身永远走网络，避免缓存旧 worker
+  if (url.pathname.startsWith(API_PREFIX)) return; // 认证/账号 API 永不缓存，始终以服务器响应为准
 
   if (request.mode === 'navigate') {
     event.respondWith(handleNavigate(request));

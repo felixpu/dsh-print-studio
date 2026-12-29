@@ -1,0 +1,13 @@
+# Cloudflare Pages（Pages Functions + D1）本地/部署配置。
+# 部署前把 database_id 替换为真实 D1 database_id（由 `wrangler d1 create dsh-print-toolbox-auth` 创建后给出）。
+# 本地 `npm run dev:cf` / 集成测试使用本地模拟 D1，不需要真实 database_id，也不会访问远程资源。
+
+name = "dsh-print-toolbox"
+compatibility_date = "2026-12-17"
+pages_build_output_dir = "./site"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dsh-print-toolbox-auth"
+database_id = "12eb3f1f-deeb-45b7-97c2-064be02e3cfc"
+migrations_dir = "migrations"

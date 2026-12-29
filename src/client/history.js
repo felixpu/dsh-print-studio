@@ -33,6 +33,35 @@ const CREATED_AT_INDEX = 'createdAt';
 const ACTIONS = Object.freeze(['print', 'download']);
 const UNSUPPORTED_MESSAGE = '当前浏览器环境不支持本地历史存储';
 
+function readPrintToolboxScope() {
+  try {
+    const raw = globalThis.__PRINT_TOOLBOX_SCOPE__;
+    if (typeof raw === 'string') return raw.trim();
+    if (typeof raw === 'number' && Number.isFinite(raw)) return String(raw);
+    return '';
+  } catch {
+    return '';
+  }
+}
+
+function sanitizeScopeSuffix(raw) {
+  if (typeof raw === 'number' && Number.isFinite(raw)) raw = String(raw);
+  if (typeof raw !== 'string') return '';
+  return raw.trim().replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^[._]+/, '').slice(0, 80);
+}
+
+/**
+ * 动态计算历史 IndexedDB 名称：
+ * - 无 scope（DSH 插件 / 未登录静态环境 / 测试）：原 DB 名称 dsh-print-studio-history；
+ * - 有 scope（登录后的打印工具箱）：`dsh-print-studio-history--<safeScope>`，同浏览器不同账号互不可见。
+ * 每次 getDatabase() 打开时重新计算，不在模块加载期固化。
+ */
+export function getHistoryDatabaseName(rawScope) {
+  const scope = arguments.length > 0 ? rawScope : readPrintToolboxScope();
+  const safe = sanitizeScopeSuffix(scope);
+  return safe ? `${DB_NAME}--${safe}` : DB_NAME;
+}
+
 /* ------------------------------------------------------------------ */
 /* 错误与基础判定                                                      */
 /* ------------------------------------------------------------------ */
@@ -229,8 +258,8 @@ function buildRecord(input) {
 /* IndexedDB 连接管理                                                  */
 /* ------------------------------------------------------------------ */
 
-let openPromise = null;
-let currentDb = null;
+/** 按数据库名分别缓存连接：scope 切换后各自使用对应 DB，旧连接保留给原账号。 */
+const connections = new Map();
 
 /** 动态读取全局 indexedDB（访问本身也可能在受限环境抛 SecurityError）。 */
 function getIndexedDB() {
@@ -244,18 +273,21 @@ function getIndexedDB() {
 }
 
 function resetConnection(db) {
-  if (currentDb === db) {
-    currentDb = null;
-    openPromise = null;
+  if (!db) return;
+  for (const [name, entry] of connections) {
+    if (entry && entry.db === db) {
+      connections.delete(name);
+      return;
+    }
   }
 }
 
 /** 打开数据库；onupgradeneeded 首次创建 history store（keyPath id）与 createdAt 索引。 */
-function openDatabase(idb) {
+function openDatabase(idb, dbName, entry) {
   return new Promise((resolve, reject) => {
     let request;
     try {
-      request = idb.open(DB_NAME, DB_VERSION);
+      request = idb.open(dbName, DB_VERSION);
     } catch (error) {
       reject(wrapStorageError('无法打开本地历史存储', error));
       return;
@@ -346,7 +378,7 @@ function openDatabase(idb) {
         return;
       }
       openedDb = db;
-      currentDb = db;
+      entry.db = db;
       try {
         // 属性处理器与 addEventListener 在真实 IDBDatabase 上均可用；属性写法便于测试替身。
         db.onversionchange = onVersionChange;
@@ -363,13 +395,19 @@ function openDatabase(idb) {
 function getDatabase() {
   const idb = getIndexedDB();
   if (!idb) return Promise.reject(unsupportedError());
-  if (!openPromise) {
-    openPromise = openDatabase(idb).catch((error) => {
-      openPromise = null;
+  const dbName = getHistoryDatabaseName();
+  let entry = connections.get(dbName);
+  if (!entry) {
+    entry = { openPromise: null, db: null };
+    connections.set(dbName, entry);
+  }
+  if (!entry.openPromise) {
+    entry.openPromise = openDatabase(idb, dbName, entry).catch((error) => {
+      if (connections.get(dbName) === entry) connections.delete(dbName);
       throw wrapStorageError('无法打开本地历史存储', error);
     });
   }
-  return openPromise;
+  return entry.openPromise;
 }
 
 function beginTransaction(db, mode) {
@@ -615,14 +653,16 @@ export async function clearHistoryRecords() {
  * 仅供单元测试在用例之间重置模块级连接单例；产品代码不需要调用。
  */
 export function __resetHistoryStoreForTests() {
-  const db = currentDb;
-  currentDb = null;
-  openPromise = null;
-  if (db) {
-    try {
-      if (typeof db.close === 'function') db.close();
-    } catch {
-      // 忽略。
+  const entries = Array.from(connections.values());
+  connections.clear();
+  for (const entry of entries) {
+    const db = entry && entry.db;
+    if (db) {
+      try {
+        if (typeof db.close === 'function') db.close();
+      } catch {
+        // 忽略。
+      }
     }
   }
 }

@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>打印工具箱 · 登录</title>
+  <meta name="description" content="打印工具箱登录页：使用本机用户名与密码登录。" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f3f6fb" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="icon" href="./icons/favicon.ico" sizes="any" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --dsw-alias-bg-base: #f3f6fb;
+      --dsw-alias-bg-layer-1: #ffffff;
+      --dsw-alias-bg-layer-2: #e9eff7;
+      --dsw-alias-bg-overlay: #e3eaf4;
+      --dsw-alias-border-l1: #e2e8f2;
+      --dsw-alias-border-l2: #c7d3e3;
+      --dsw-alias-brand-primary: #2563eb;
+      --dsw-alias-label-primary: #0f1b2d;
+      --dsw-alias-label-secondary: #51617a;
+      --dsw-alias-state-error-primary: #dc2626;
+      --dsw-alias-state-success-primary: #15803d;
+      --dsw-alias-state-warn-primary: #b45309;
+      --dsw-alias-state-idle-primary: #0284c7;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --dsw-alias-bg-base: #0b1220;
+        --dsw-alias-bg-layer-1: #121b2d;
+        --dsw-alias-bg-layer-2: #1a2538;
+        --dsw-alias-bg-overlay: #202e47;
+        --dsw-alias-border-l1: rgba(148, 163, 184, 0.16);
+        --dsw-alias-border-l2: rgba(148, 163, 184, 0.3);
+        --dsw-alias-brand-primary: #6ea8ff;
+        --dsw-alias-label-primary: #e7eefb;
+        --dsw-alias-label-secondary: #9db0cc;
+        --dsw-alias-state-error-primary: #f87171;
+        --dsw-alias-state-success-primary: #4ade80;
+        --dsw-alias-state-warn-primary: #fbbf24;
+        --dsw-alias-state-idle-primary: #38bdf8;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      min-height: 100%;
+      margin: 0;
+    }
+
+    html {
+      background: var(--dsw-alias-bg-base);
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+
+    body {
+      background:
+        radial-gradient(760px 420px at 100% -10%, color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent), transparent 68%),
+        radial-gradient(620px 360px at -8% 0%, color-mix(in srgb, var(--dsw-alias-state-idle-primary) 9%, transparent), transparent 70%),
+        var(--dsw-alias-bg-base);
+      color: var(--dsw-alias-label-primary);
+      font-family:
+        -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+        "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", Roboto, "Helvetica Neue",
+        Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    [hidden] { display: none !important; }
+
+    .login-shell {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .login-card {
+      width: min(100%, 430px);
+      padding: 28px 28px 22px;
+      border-radius: 20px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      background: var(--dsw-alias-bg-layer-1);
+      box-shadow:
+        0 1px 0 color-mix(in srgb, var(--dsw-alias-border-l1) 60%, transparent),
+        0 30px 70px -40px color-mix(in srgb, var(--dsw-alias-label-primary) 48%, transparent);
+    }
+
+    .login-brand {
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      margin-bottom: 16px;
+    }
+
+    .login-mark {
+      flex: none;
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      color: var(--dsw-alias-brand-primary);
+      background: linear-gradient(150deg, color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, var(--dsw-alias-bg-layer-1)), color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, var(--dsw-alias-bg-layer-1)));
+      border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 28%, var(--dsw-alias-border-l1));
+    }
+
+    .login-eyebrow {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--dsw-alias-label-secondary);
+    }
+
+    .login-title {
+      margin: 2px 0 0;
+      font-size: 22px;
+      font-weight: 720;
+      line-height: 1.25;
+      letter-spacing: 0.01em;
+      color: var(--dsw-alias-label-primary);
+    }
+
+    .login-sub {
+      margin: 5px 0 0;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--dsw-alias-label-secondary);
+    }
+
+    .login-hint {
+      margin: 0 0 14px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 24%, var(--dsw-alias-border-l1));
+      background: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, var(--dsw-alias-bg-layer-1));
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: var(--dsw-alias-label-secondary);
+    }
+
+    .login-notice {
+      margin: 0 0 14px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid color-mix(in srgb, var(--dsw-alias-state-success-primary) 34%, var(--dsw-alias-border-l1));
+      background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 9%, var(--dsw-alias-bg-layer-1));
+      color: var(--dsw-alias-label-primary);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .login-alert {
+      margin: 0 0 14px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, var(--dsw-alias-border-l1));
+      background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, var(--dsw-alias-bg-layer-1));
+      color: var(--dsw-alias-label-primary);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .login-alert strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 680;
+      margin-bottom: 2px;
+    }
+
+    .login-alert-detail {
+      margin: 0 0 9px;
+      color: var(--dsw-alias-label-secondary);
+      font-size: 11.5px;
+      line-height: 1.55;
+    }
+
+    .login-loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 20px 0 14px;
+      color: var(--dsw-alias-label-secondary);
+      font-size: 12.5px;
+    }
+
+    .login-spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      flex: none;
+      border-radius: 50%;
+      border: 2px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent);
+      border-top-color: var(--dsw-alias-brand-primary);
+      animation: login-spin 0.8s linear infinite;
+    }
+
+    .login-field { margin-bottom: 12px; }
+
+    .login-field-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .login-label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--dsw-alias-label-secondary);
+    }
+
+    .login-optional {
+      font-size: 10.5px;
+      font-weight: 450;
+      color: var(--dsw-alias-label-secondary);
+      opacity: 0.85;
+    }
+
+    .login-input {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      background: var(--dsw-alias-bg-base);
+      color: var(--dsw-alias-label-primary);
+      font: inherit;
+      font-size: 16px;
+      line-height: 1.4;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .login-input::placeholder {
+      color: var(--dsw-alias-label-secondary);
+      opacity: 0.62;
+    }
+
+    .login-input:hover:not(:disabled) { border-color: var(--dsw-alias-border-l2); }
+
+    .login-input:focus {
+      border-color: var(--dsw-alias-brand-primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent);
+      outline: none;
+    }
+
+    .login-input:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .login-field-hint {
+      display: block;
+      margin-top: 4px;
+      font-size: 10.5px;
+      line-height: 1.5;
+      color: var(--dsw-alias-label-secondary);
+    }
+
+    .login-btn {
+      width: 100%;
+      min-height: 42px;
+      margin-top: 4px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 1px solid var(--dsw-alias-brand-primary);
+      background: var(--dsw-alias-brand-primary);
+      color: var(--dsw-alias-bg-base);
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 650;
+      line-height: 1;
+      cursor: pointer;
+      transition: filter 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .login-btn:hover:not(:disabled) { filter: brightness(1.05); }
+    .login-btn:active:not(:disabled) { transform: translateY(1px); }
+
+    .login-btn:disabled {
+      opacity: 0.56;
+      cursor: not-allowed;
+    }
+
+    .login-btn-secondary {
+      width: auto;
+      min-height: 34px;
+      margin-top: 0;
+      padding: 0 14px;
+      border-color: var(--dsw-alias-border-l1);
+      background: var(--dsw-alias-bg-layer-1);
+      color: var(--dsw-alias-label-primary);
+      font-size: 12.5px;
+    }
+
+    .login-btn-secondary:hover:not(:disabled) {
+      border-color: var(--dsw-alias-border-l2);
+      background: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, var(--dsw-alias-bg-layer-1));
+      filter: none;
+    }
+
+    .login-btn:focus-visible,
+    .login-retry:focus-visible {
+      outline: 2px solid var(--dsw-alias-brand-primary);
+      outline-offset: 2px;
+    }
+
+    .login-foot {
+      margin: 16px 0 0;
+      padding-top: 12px;
+      border-top: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 72%, transparent);
+      font-size: 10.5px;
+      line-height: 1.6;
+      color: var(--dsw-alias-label-secondary);
+    }
+
+    @keyframes login-spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 480px) {
+      .login-shell { padding: 14px 12px; align-items: flex-start; padding-top: max(24px, env(safe-area-inset-top)); }
+      .login-card { padding: 22px 18px 18px; border-radius: 16px; }
+      .login-mark { width: 40px; height: 40px; border-radius: 12px; }
+      .login-title { font-size: 20px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .login-spinner { animation: none; }
+      .login-btn, .login-input { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="login-shell">
+    <section class="login-card" aria-labelledby="login-heading">
+      <header class="login-brand">
+        <span class="login-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3.5 9.5 5 5.5h14l1.5 4" />
+            <path d="M4.5 9.5h15v9a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5z" />
+            <path d="M9 9.5V7.2A1.2 1.2 0 0 1 10.2 6h3.6A1.2 1.2 0 0 1 15 7.2v2.3" />
+            <path d="M9.5 14h5" />
+          </svg>
+        </span>
+        <div>
+          <p class="login-eyebrow" data-i18n="eyebrow">打印工具箱</p>
+          <h1 class="login-title" id="login-heading" data-i18n="title">登录</h1>
+          <p class="login-sub" data-i18n="subtitle">使用本机账号登录后使用自由排版打印与付款申请单。</p>
+        </div>
+      </header>
+
+      <div id="notice" class="login-notice" role="status" aria-live="polite" hidden></div>
+
+      <div id="service-error" class="login-alert" role="alert" hidden>
+        <strong data-i18n="serviceErrorTitle">登录服务暂不可用</strong>
+        <p id="service-error-detail" class="login-alert-detail" data-i18n="serviceErrorDesc">无法连接登录服务，请检查网络后重试。</p>
+        <button id="retry-btn" type="button" class="login-btn login-btn-secondary" data-i18n="retry">重试</button>
+      </div>
+
+      <div id="loading-panel" class="login-loading" role="status" aria-live="polite">
+        <span class="login-spinner" aria-hidden="true"></span>
+        <span data-i18n="checking">正在检查登录服务…</span>
+      </div>
+
+      <div id="setup-panel" hidden>
+        <p class="login-hint" data-i18n="setupHint">首次使用：还没有管理员账号，请先创建管理员账号。</p>
+        <form id="setup-form" novalidate>
+          <div class="login-field">
+            <label class="login-label" for="setup-username" data-i18n="usernameLabel">用户名</label>
+            <input
+              id="setup-username"
+              name="username"
+              type="text"
+              class="login-input"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              maxlength="32"
+              required
+              aria-describedby="setup-username-hint"
+            />
+            <span class="login-field-hint" id="setup-username-hint" data-i18n="usernameRule">3–32 位，仅字母、数字、点、下划线或连字符。</span>
+          </div>
+          <div class="login-field">
+            <label class="login-label" for="setup-displayname">
+              <span data-i18n="displayNameLabel">显示名</span>
+              <span class="login-optional" data-i18n="optional">（可选）</span>
+            </label>
+            <input
+              id="setup-displayname"
+              name="displayName"
+              type="text"
+              class="login-input"
+              autocomplete="name"
+              maxlength="40"
+            />
+          </div>
+          <div class="login-field">
+            <label class="login-label" for="setup-password" data-i18n="passwordLabel">密码</label>
+            <input
+              id="setup-password"
+              name="password"
+              type="password"
+              class="login-input"
+              autocomplete="new-password"
+              maxlength="128"
+              required
+              aria-describedby="setup-password-rule"
+            />
+            <span class="login-field-hint" id="setup-password-rule" data-i18n="passwordRule">至少 10 位，且同时包含字母和数字。</span>
+          </div>
+          <div class="login-field">
+            <label class="login-label" for="setup-confirm" data-i18n="confirmLabel">确认密码</label>
+            <input
+              id="setup-confirm"
+              name="confirmPassword"
+              type="password"
+              class="login-input"
+              autocomplete="new-password"
+              maxlength="128"
+              required
+            />
+          </div>
+          <div id="setup-error" class="login-alert" role="alert" aria-live="assertive" hidden></div>
+          <button id="setup-submit" type="submit" class="login-btn" data-i18n="setupSubmit">创建管理员账号</button>
+        </form>
+      </div>
+
+      <div id="login-panel" hidden>
+        <form id="login-form" novalidate>
+          <div class="login-field">
+            <label class="login-label" for="login-username" data-i18n="usernameLabel">用户名</label>
+            <input
+              id="login-username"
+              name="username"
+              type="text"
+              class="login-input"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              maxlength="32"
+              required
+            />
+          </div>
+          <div class="login-field">
+            <label class="login-label" for="login-password" data-i18n="passwordLabel">密码</label>
+            <input
+              id="login-password"
+              name="password"
+              type="password"
+              class="login-input"
+              autocomplete="current-password"
+              maxlength="128"
+              required
+            />
+          </div>
+          <div id="login-error" class="login-alert" role="alert" aria-live="assertive" hidden></div>
+          <button id="login-submit" type="submit" class="login-btn" data-i18n="loginSubmit">登录</button>
+        </form>
+      </div>
+
+      <p class="login-foot" data-i18n="footNote">业务数据（打印历史、付款基础资料）只保存在本机浏览器，不会上传。</p>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var TEXT = {
+        zh: {
+          pageTitle: '打印工具箱 · 登录',
+          eyebrow: '打印工具箱',
+          title: '登录',
+          subtitle: '使用本机账号登录后使用自由排版打印与付款申请单。',
+          checking: '正在检查登录服务…',
+          serviceErrorTitle: '登录服务暂不可用',
+          serviceErrorDesc: '无法连接登录服务，请检查网络后重试；若持续失败，请联系管理员确认登录服务已部署。',
+          retry: '重试',
+          loggedOut: '已退出登录。',
+          setupHint: '首次使用：还没有管理员账号，请先创建管理员账号。',
+          usernameLabel: '用户名',
+          usernameRule: '3–32 位，仅字母、数字、点、下划线或连字符。',
+          displayNameLabel: '显示名',
+          optional: '（可选）',
+          passwordLabel: '密码',
+          passwordRule: '至少 10 位，且同时包含字母和数字。',
+          confirmLabel: '确认密码',
+          setupSubmit: '创建管理员账号',
+          setupSubmitting: '正在创建…',
+          loginSubmit: '登录',
+          loginSubmitting: '正在登录…',
+          footNote: '业务数据（打印历史、付款基础资料）只保存在本机浏览器，不会上传。',
+          usernameInvalid: '用户名需为 3–32 位字母、数字、点、下划线或连字符。',
+          passwordInvalid: '密码至少 10 位，且需同时包含字母和数字。',
+          passwordMismatch: '两次输入的密码不一致。',
+          setupDone: '已完成初始化，请直接登录。',
+          loginRequired: '请输入用户名和密码。',
+          invalidCredentials: '用户名或密码错误。',
+          accountDisabled: '账号已停用，请联系管理员。',
+          rateLimited: '尝试过于频繁，请 {seconds} 秒后再试。',
+          retryAfter: '稍后再试（{seconds}s）',
+          setupFailed: '创建管理员账号失败，请检查输入后重试。',
+          loginFailed: '登录失败，请稍后重试。',
+          kdfUnavailable: '当前浏览器环境不支持安全密码派生（WebCrypto 不可用），请使用 HTTPS 或现代浏览器后重试。',
+          unknownError: '操作失败，请稍后重试。',
+        },
+        en: {
+          pageTitle: 'Print Toolbox · Sign in',
+          eyebrow: 'Print Toolbox',
+          title: 'Sign in',
+          subtitle: 'Sign in with your local account to use Free layout print and Payment request.',
+          checking: 'Checking sign-in service…',
+          serviceErrorTitle: 'Sign-in service is unavailable',
+          serviceErrorDesc: 'Could not reach the sign-in service. Check your connection and try again; if it keeps failing, ask an administrator to confirm the service is deployed.',
+          retry: 'Retry',
+          loggedOut: 'You have signed out.',
+          setupHint: 'First time here: no administrator account exists yet. Create the administrator account first.',
+          usernameLabel: 'Username',
+          usernameRule: '3–32 characters: letters, digits, dot, underscore or hyphen.',
+          displayNameLabel: 'Display name',
+          optional: ' (optional)',
+          passwordLabel: 'Password',
+          passwordRule: 'At least 10 characters, including letters and digits.',
+          confirmLabel: 'Confirm password',
+          setupSubmit: 'Create administrator account',
+          setupSubmitting: 'Creating…',
+          loginSubmit: 'Sign in',
+          loginSubmitting: 'Signing in…',
+          footNote: 'Business data (print history, payment base info) stays only in this browser and is never uploaded.',
+          usernameInvalid: 'Username must be 3–32 letters, digits, dots, underscores or hyphens.',
+          passwordInvalid: 'Password must be at least 10 characters and include letters and digits.',
+          passwordMismatch: 'The two passwords do not match.',
+          setupDone: 'Setup is already complete. Please sign in.',
+          loginRequired: 'Enter your username and password.',
+          invalidCredentials: 'Invalid username or password.',
+          accountDisabled: 'This account is disabled. Contact an administrator.',
+          rateLimited: 'Too many attempts. Try again in {seconds} seconds.',
+          retryAfter: 'Try again ({seconds}s)',
+          setupFailed: 'Could not create the administrator account. Check your input and try again.',
+          loginFailed: 'Sign-in failed. Please try again later.',
+          kdfUnavailable: 'This browser cannot securely derive password credentials (WebCrypto unavailable). Use HTTPS or a modern browser and try again.',
+          unknownError: 'The operation failed. Please try again later.',
+        },
+      };
+
+      var params = new URLSearchParams(window.location.search);
+      var LANG = params.get('lang') === 'en' ? 'en' : 'zh';
+      var T = TEXT[LANG];
+      var logoutRequested = params.get('logout') === '1';
+
+      function byId(id) { return document.getElementById(id); }
+      function format(template, vars) {
+        var text = String(template || '');
+        Object.keys(vars || {}).forEach(function (key) {
+          text = text.split('{' + key + '}').join(String(vars[key]));
+        });
+        return text;
+      }
+
+      function sanitizeNext(raw) {
+        if (typeof raw !== 'string' || !raw) return null;
+        if (raw.charAt(0) !== '/' || raw.charAt(1) === '/' || raw.slice(0, 2) === '/\\') return null;
+        if (/[\u0000-\u001f\u007f]/.test(raw)) return null;
+        if (/^\/login\.html(?:[?#]|$)/i.test(raw)) return null;
+        return raw;
+      }
+
+      var nextPath = sanitizeNext(params.get('next'));
+      if (!nextPath) nextPath = LANG === 'en' ? '/?lang=en' : '/';
+
+      var noticeEl = byId('notice');
+      var serviceErrorEl = byId('service-error');
+      var serviceErrorDetail = byId('service-error-detail');
+      var retryBtn = byId('retry-btn');
+      var loadingPanel = byId('loading-panel');
+      var setupPanel = byId('setup-panel');
+      var setupForm = byId('setup-form');
+      var setupUsername = byId('setup-username');
+      var setupDisplayName = byId('setup-displayname');
+      var setupPassword = byId('setup-password');
+      var setupConfirm = byId('setup-confirm');
+      var setupError = byId('setup-error');
+      var setupSubmit = byId('setup-submit');
+      var loginPanel = byId('login-panel');
+      var loginForm = byId('login-form');
+      var loginUsername = byId('login-username');
+      var loginPassword = byId('login-password');
+      var loginError = byId('login-error');
+      var loginSubmit = byId('login-submit');
+
+      var busy = false;
+      var countdownTimer = null;
+      var countdownActive = false;
+      var activeView = 'loading';
+      var statusSeq = 0;
+
+      /* ---------- i18n 静态文案 ---------- */
+      document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+      document.title = T.pageTitle;
+      var i18nNodes = document.querySelectorAll('[data-i18n]');
+      for (var i = 0; i < i18nNodes.length; i += 1) {
+        var key = i18nNodes[i].getAttribute('data-i18n');
+        if (key && typeof T[key] === 'string') i18nNodes[i].textContent = T[key];
+      }
+      var submitLabels = { setup: T.setupSubmit, login: T.loginSubmit };
+      var submittingLabels = { setup: T.setupSubmitting, login: T.loginSubmitting };
+
+      function showNotice(text) {
+        noticeEl.textContent = text;
+        noticeEl.hidden = false;
+      }
+
+      function hideError(el) {
+        el.textContent = '';
+        el.hidden = true;
+      }
+
+      function showError(el, text) {
+        el.textContent = text;
+        el.hidden = false;
+      }
+
+      function clearCountdown() {
+        if (countdownTimer !== null) {
+          clearInterval(countdownTimer);
+          countdownTimer = null;
+        }
+        countdownActive = false;
+      }
+
+      function updateButtons() {
+        var view = activeView;
+        var button = view === 'setup' ? setupSubmit : view === 'login' ? loginSubmit : null;
+        if (!button) return;
+        if (busy) {
+          button.disabled = true;
+          button.textContent = submittingLabels[view];
+        } else if (countdownActive) {
+          button.disabled = true;
+        } else {
+          button.disabled = false;
+          button.textContent = submitLabels[view];
+        }
+      }
+
+      function startRateLimit(errorEl, retryAfter) {
+        clearCountdown();
+        countdownActive = true;
+        var remaining = Math.max(1, Math.ceil(Number(retryAfter) || 30));
+        var button = activeView === 'setup' ? setupSubmit : loginSubmit;
+        function render() {
+          showError(errorEl, format(T.rateLimited, { seconds: remaining }));
+          button.disabled = true;
+          button.textContent = format(T.retryAfter, { seconds: remaining });
+        }
+        render();
+        countdownTimer = setInterval(function () {
+          remaining -= 1;
+          if (remaining <= 0) {
+            clearCountdown();
+            hideError(errorEl);
+            updateButtons();
+          } else {
+            render();
+          }
+        }, 1000);
+      }
+
+      function setBusy(nextBusy) {
+        busy = Boolean(nextBusy);
+        if (busy) clearCountdown();
+        updateButtons();
+      }
+
+      function showPanel(name) {
+        activeView = name;
+        loadingPanel.hidden = name !== 'loading';
+        serviceErrorEl.hidden = name !== 'service-error';
+        setupPanel.hidden = name !== 'setup';
+        loginPanel.hidden = name !== 'login';
+        if (name === 'setup') {
+          setupUsername.focus();
+        } else if (name === 'login') {
+          loginUsername.focus();
+        }
+        updateButtons();
+      }
+
+      function showServiceError() {
+        clearCountdown();
+        busy = false;
+        activeView = 'service-error';
+        loadingPanel.hidden = true;
+        setupPanel.hidden = true;
+        loginPanel.hidden = true;
+        serviceErrorEl.hidden = false;
+        serviceErrorDetail.textContent = T.serviceErrorDesc;
+        updateButtons();
+      }
+
+      /* ---------- 错误信息与跳转 ---------- */
+      function responseError(res, data, fallback) {
+        if (data && typeof data.message === 'string' && data.message.trim()) return data.message.trim();
+        var code = data && typeof data.error === 'string' ? data.error : '';
+        if (code === 'invalid_credentials' || res.status === 401) return T.invalidCredentials;
+        if (code === 'account_disabled' || res.status === 403) return T.accountDisabled;
+        if (code === 'rate_limited' || res.status === 429) return T.rateLimited;
+        if (res.status >= 500) return T.serviceErrorDesc;
+        return fallback || T.unknownError;
+      }
+
+      /* ---------- 客户端密码预派生（必须与 src/standalone/passwordKdf.js 算法完全一致） ----------
+       * secret = base64url_nopad(PBKDF2-HMAC-SHA256(
+       *   password = UTF-8(明文密码，不 trim),
+       *   salt = UTF-8("print-toolbox:v1:" + username.trim().toLowerCase()),
+       *   iterations = 210000, dkLen = 32 bytes (256 bits)))
+       * 输出固定 43 字符 [A-Za-z0-9_-]，无 padding；服务端只接收派生 secret。
+       */
+      var KDF_ITERATIONS = 210000;
+      var KDF_SALT_PREFIX = 'print-toolbox:v1:';
+      var KDF_SECRET_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+      function kdfUnavailableError() {
+        var error = new Error('KDF_UNAVAILABLE');
+        return error;
+      }
+
+      function encodeBase64UrlNoPad(bytes) {
+        var output = '';
+        for (var index = 0; index < bytes.length; index += 3) {
+          var first = bytes[index];
+          var second = index + 1 < bytes.length ? bytes[index + 1] : 0;
+          var third = index + 2 < bytes.length ? bytes[index + 2] : 0;
+          output += KDF_SECRET_ALPHABET.charAt(first >> 2);
+          output += KDF_SECRET_ALPHABET.charAt(((first & 0x03) << 4) | (second >> 4));
+          if (index + 1 < bytes.length) {
+            output += KDF_SECRET_ALPHABET.charAt(((second & 0x0f) << 2) | (third >> 6));
+          }
+          if (index + 2 < bytes.length) {
+            output += KDF_SECRET_ALPHABET.charAt(third & 0x3f);
+          }
+        }
+        return output;
+      }
+
+      async function deriveAuthSecret(password, username) {
+        var cryptoApi = null;
+        try {
+          cryptoApi = window.crypto || (typeof crypto !== 'undefined' ? crypto : null);
+        } catch (err) {
+          cryptoApi = null;
+        }
+        if (
+          !cryptoApi
+          || !cryptoApi.subtle
+          || typeof cryptoApi.subtle.importKey !== 'function'
+          || typeof cryptoApi.subtle.deriveBits !== 'function'
+          || typeof TextEncoder === 'undefined'
+        ) {
+          throw kdfUnavailableError();
+        }
+        try {
+          var normalizedUsername = String(username === null || username === undefined ? '' : username).trim().toLowerCase();
+          var passwordText = password === null || password === undefined ? '' : String(password);
+          var encoder = new TextEncoder();
+          var keyMaterial = await cryptoApi.subtle.importKey(
+            'raw',
+            encoder.encode(passwordText),
+            'PBKDF2',
+            false,
+            ['deriveBits']
+          );
+          var bits = await cryptoApi.subtle.deriveBits(
+            {
+              name: 'PBKDF2',
+              salt: encoder.encode(KDF_SALT_PREFIX + normalizedUsername),
+              iterations: KDF_ITERATIONS,
+              hash: 'SHA-256',
+            },
+            keyMaterial,
+            256
+          );
+          var secret = encodeBase64UrlNoPad(new Uint8Array(bits));
+          if (secret.length !== 43) throw kdfUnavailableError();
+          return secret;
+        } catch (err) {
+          if (err && err.message === 'KDF_UNAVAILABLE') throw err;
+          throw kdfUnavailableError();
+        }
+      }
+
+      function isKdfError(err) {
+        return Boolean(err && err.message === 'KDF_UNAVAILABLE');
+      }
+
+      function redirectNext() {
+        try {
+          window.location.replace(nextPath);
+        } catch (err) {
+          window.location.href = nextPath;
+        }
+      }
+
+      async function postJson(path, body) {
+        var res = await fetch(path, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          cache: 'no-store',
+        });
+        var data = null;
+        try {
+          data = await res.json();
+        } catch (err) {
+          data = null;
+        }
+        return { res: res, data: data };
+      }
+
+      async function clearSiteCachesAndServiceWorker() {
+        try {
+          if (typeof caches !== 'undefined' && caches && typeof caches.keys === 'function') {
+            var keys = await caches.keys();
+            await Promise.all(keys.map(function (item) { return caches.delete(item); }));
+          }
+        } catch (err) { /* ignore */ }
+        try {
+          if ('serviceWorker' in navigator && navigator.serviceWorker && typeof navigator.serviceWorker.getRegistrations === 'function') {
+            var regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(function (reg) {
+              return reg && typeof reg.unregister === 'function' ? reg.unregister() : Promise.resolve(false);
+            }));
+          }
+        } catch (err) { /* ignore */ }
+      }
+
+      async function clearStaleAuthState() {
+        // 未登录页面上不保留可用的离线 profile 或应用壳缓存，避免账号停用/会话失效后离线绕过。
+        // 业务数据（打印历史、付款基础资料）不在这里清理，它们按账号隔离存储。
+        try { localStorage.removeItem('print-toolbox:auth-profile:v1'); } catch (err) { /* ignore */ }
+        await clearSiteCachesAndServiceWorker();
+      }
+
+      function stripLogoutParam() {
+        try {
+          var url = new URL(window.location.href);
+          url.searchParams.delete('logout');
+          var clean = url.pathname + (url.search || '') + (url.hash || '');
+          window.history.replaceState(null, '', clean);
+        } catch (err) { /* ignore */ }
+      }
+
+      /* ---------- 状态加载 ---------- */
+      async function loadStatus() {
+        clearCountdown();
+        busy = false;
+        statusSeq += 1;
+        var seq = statusSeq;
+        hideError(setupError);
+        hideError(loginError);
+        showPanel('loading');
+        try {
+          var res = await fetch('/api/auth/status', {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json' },
+            cache: 'no-store',
+          });
+          var data = null;
+          try {
+            data = await res.json();
+          } catch (err) {
+            data = null;
+          }
+          if (seq !== statusSeq) return;
+          if (!res.ok || !data || data.ok !== true || typeof data.setupRequired !== 'boolean') {
+            showServiceError();
+            return;
+          }
+          showPanel(data.setupRequired ? 'setup' : 'login');
+        } catch (err) {
+          if (seq !== statusSeq) return;
+          showServiceError();
+        }
+      }
+
+      /* ---------- 提交 ---------- */
+      async function handleSetupSubmit(event) {
+        event.preventDefault();
+        if (busy || countdownActive) return;
+        hideError(setupError);
+        var username = setupUsername.value.trim();
+        var displayName = setupDisplayName.value.trim();
+        var password = setupPassword.value;
+        var confirmPassword = setupConfirm.value;
+        if (!/^[A-Za-z0-9._-]{3,32}$/.test(username)) {
+          showError(setupError, T.usernameInvalid);
+          setupUsername.focus();
+          return;
+        }
+        if (password.length < 10 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+          showError(setupError, T.passwordInvalid);
+          setupPassword.focus();
+          return;
+        }
+        if (confirmPassword !== password) {
+          showError(setupError, T.passwordMismatch);
+          setupConfirm.focus();
+          return;
+        }
+        setBusy(true);
+        try {
+          var setupSecret = await deriveAuthSecret(password, username);
+          var body = { username: username, password: setupSecret };
+          if (displayName) body.displayName = displayName;
+          var result = await postJson('/api/auth/setup', body);
+          if (!result.res.ok || !result.data || result.data.ok !== true) {
+            setBusy(false);
+            if (result.res.status === 409 || (result.data && result.data.error === 'setup_already_done')) {
+              showNotice(T.setupDone);
+              await loadStatus();
+              return;
+            }
+            if (result.res.status === 429) {
+              startRateLimit(setupError, result.data && result.data.retryAfter);
+              return;
+            }
+            showError(setupError, responseError(result.res, result.data, T.setupFailed));
+            return;
+          }
+          // 成功后保持禁用直到页面跳转
+          redirectNext();
+        } catch (err) {
+          setBusy(false);
+          showError(setupError, isKdfError(err) ? T.kdfUnavailable : T.serviceErrorDesc);
+        }
+      }
+
+      async function handleLoginSubmit(event) {
+        event.preventDefault();
+        if (busy || countdownActive) return;
+        hideError(loginError);
+        var username = loginUsername.value.trim();
+        var password = loginPassword.value;
+        if (!username || !password) {
+          showError(loginError, T.loginRequired);
+          if (!username) loginUsername.focus(); else loginPassword.focus();
+          return;
+        }
+        setBusy(true);
+        try {
+          var loginSecret = await deriveAuthSecret(password, username);
+          var result = await postJson('/api/auth/login', { username: username, password: loginSecret });
+          if (!result.res.ok || !result.data || result.data.ok !== true) {
+            setBusy(false);
+            if (result.res.status === 429 || (result.data && result.data.error === 'rate_limited')) {
+              startRateLimit(loginError, result.data && result.data.retryAfter);
+              return;
+            }
+            showError(loginError, responseError(result.res, result.data, T.loginFailed));
+            if (result.res.status === 401 || result.res.status === 403) {
+              loginPassword.value = '';
+              loginPassword.focus();
+            }
+            return;
+          }
+          // 成功后保持禁用直到页面跳转
+          redirectNext();
+        } catch (err) {
+          setBusy(false);
+          showError(loginError, isKdfError(err) ? T.kdfUnavailable : T.serviceErrorDesc);
+        }
+      }
+
+      setupForm.addEventListener('submit', handleSetupSubmit);
+      loginForm.addEventListener('submit', handleLoginSubmit);
+      retryBtn.addEventListener('click', function () {
+        hideError(setupError);
+        hideError(loginError);
+        loadStatus();
+      });
+      window.addEventListener('beforeunload', clearCountdown);
+
+      /* ---------- 启动 ---------- */
+      (async function boot() {
+        if (logoutRequested) {
+          showNotice(T.loggedOut);
+          stripLogoutParam();
+        }
+        // 任何到达登录页的未登录/被踢下线场景都清理认证提示、SW 与页面缓存；不清业务数据。
+        await clearStaleAuthState();
+        await loadStatus();
+      })();
+    })();
+  </script>
+</body>
+</html>

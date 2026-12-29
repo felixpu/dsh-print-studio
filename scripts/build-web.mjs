@@ -40,6 +40,7 @@ const WORKER_PATH = join(ROOT, 'node_modules/pdfjs-dist/build/pdf.worker.min.mjs
 const REACT_SHIM = join(ROOT, 'src/client/engine/react-shim.js');
 const MANIFEST_SRC = join(PUBLIC_DIR, 'manifest.webmanifest');
 const INDEX_TEMPLATE = join(PUBLIC_DIR, 'index.html');
+const LOGIN_TEMPLATE = join(PUBLIC_DIR, 'login.html');
 const SW_TEMPLATE = join(PUBLIC_DIR, 'sw.js');
 const ICON_DIR = join(PUBLIC_DIR, 'icons');
 const CACHE_PREFIX = 'dsh-print-studio-static-';
@@ -69,6 +70,7 @@ assertExists(ENTRY, '独立入口文件');
 assertExists(WORKER_PATH, 'PDF.js worker 源码');
 assertExists(REACT_SHIM, 'React JSX 注入 shim');
 assertExists(INDEX_TEMPLATE, '页面模板');
+assertExists(LOGIN_TEMPLATE, '登录页模板');
 assertExists(SW_TEMPLATE, 'Service Worker 模板');
 assertExists(MANIFEST_SRC, 'manifest 模板');
 for (const name of Object.keys(REQUIRED_ICONS)) assertExists(join(ICON_DIR, name), `图标 ${name}`);
@@ -181,6 +183,10 @@ if (!readFileSync(INDEX_TEMPLATE, 'utf8').includes('__VERSION__')) {
 const indexHtml = readFileSync(INDEX_TEMPLATE, 'utf8').replaceAll('__VERSION__', VERSION);
 writeFileSync(join(siteAbs, 'index.html'), indexHtml, 'utf8');
 
+// 登录页：完全自包含的静态 HTML（不引用打包 app.js；未登录时可直接加载）。
+const loginHtml = readFileSync(LOGIN_TEMPLATE, 'utf8');
+writeFileSync(join(siteAbs, 'login.html'), loginHtml, 'utf8');
+
 if (!readFileSync(SW_TEMPLATE, 'utf8').includes('__VERSION__')) {
   fail('public/sw.js 模板缺少 __VERSION__ 占位符。');
 }
@@ -223,6 +229,7 @@ function readIcoCount(file) {
 // 5.1 必需文件存在
 const requiredFiles = [
   'index.html',
+  'login.html',
   'assets/app.js',
   'manifest.webmanifest',
   'sw.js',
@@ -251,7 +258,7 @@ try {
 } catch (error) {
   fail(`manifest.webmanifest 不是合法 JSON：${error.message}`);
 }
-if (manifest.name !== '批量打印' || manifest.short_name !== '批量打印') fail('manifest name/short_name 必须为「批量打印」。');
+if (manifest.name !== '打印工具箱' || manifest.short_name !== '打印工具箱') fail('manifest name/short_name 必须为「打印工具箱」。');
 if (manifest.display !== 'standalone') fail('manifest display 必须为 standalone。');
 if (manifest.start_url !== './' || manifest.scope !== './') fail('manifest start_url/scope 必须为相对路径 "./"。');
 if (manifest.lang !== 'zh-CN') fail('manifest lang 必须为 zh-CN。');
@@ -306,6 +313,22 @@ for (const token of [
   if (!indexHtml.includes(`${token}:`)) fail(`index.html 缺少主题变量 ${token}。`);
 }
 if (!indexHtml.includes('prefers-color-scheme: dark')) fail('index.html 缺少暗色主题（prefers-color-scheme: dark）。');
+
+// 5.4b 登录页自检：独立自包含、中文标题、认证接口路径、亮暗主题、无外部 URL/脚本
+if (!loginHtml.includes('<title>打印工具箱')) fail('login.html 缺少期望标题「打印工具箱」。');
+for (const endpoint of ['/api/auth/status', '/api/auth/login', '/api/auth/setup']) {
+  if (!loginHtml.includes(endpoint)) fail(`login.html 缺少认证接口调用：${endpoint}`);
+}
+if (/https?:\/\//i.test(loginHtml)) fail('login.html 含绝对 http(s) URL，必须完全自包含。');
+if (/<script[^>]+\bsrc\s*=/i.test(loginHtml)) fail('login.html 不允许引用外部脚本文件。');
+if (/<link[^>]+rel\s*=\s*["']stylesheet["']/i.test(loginHtml)) fail('login.html 不允许引用外部样式表。');
+if (!loginHtml.includes('<style>') || !loginHtml.includes('<script>')) fail('login.html 必须内联样式与脚本。');
+if (!loginHtml.includes('prefers-color-scheme: dark')) fail('login.html 缺少暗色主题（prefers-color-scheme: dark）。');
+if (!loginHtml.includes('window.location.replace(nextPath)')) fail('login.html 缺少登录成功后的站内 next 跳转逻辑。');
+if (!loginHtml.includes("params.get('logout')")) fail('login.html 缺少退出登录清理逻辑。');
+if (/document\.cookie|localStorage\.setItem[\s\S]{0,80}(token|password)/i.test(loginHtml)) {
+  fail('login.html 不应把 token/password 写入 JS 可读存储或 cookie。');
+}
 
 // 5.5 SW 注入版本号并预缓存核心资源
 if (!swSource.includes(CACHE_PREFIX) || !swSource.includes("'./assets/app.js'") || !swSource.includes("'./manifest.webmanifest'")

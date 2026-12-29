@@ -17,6 +17,7 @@ import {
   addHistoryRecord,
   clearHistoryRecords,
   deleteHistoryRecord,
+  getHistoryDatabaseName,
   listHistoryRecords,
   matchesHistoryQuery,
 } from '../src/client/history.js';
@@ -357,14 +358,34 @@ async function withMockIdb(run) {
   }
 }
 
+const ORIGINAL_SCOPE_DESCRIPTOR = Object.getOwnPropertyDescriptor(globalThis, '__PRINT_TOOLBOX_SCOPE__');
+
+function setTestScope(value) {
+  Object.defineProperty(globalThis, '__PRINT_TOOLBOX_SCOPE__', {
+    configurable: true,
+    writable: true,
+    value,
+  });
+}
+
+function cleanupTestScope() {
+  try {
+    delete globalThis.__PRINT_TOOLBOX_SCOPE__;
+  } catch {
+    /* ignore */
+  }
+}
+
 beforeEach(() => {
   __resetHistoryStoreForTests();
   delete globalThis.indexedDB;
+  cleanupTestScope();
 });
 
 afterEach(() => {
   __resetHistoryStoreForTests();
   restoreOriginalIndexedDB();
+  cleanupTestScope();
 });
 
 /* ------------------------------------------------------------------ */
@@ -888,3 +909,82 @@ test('记录 id：crypto.randomUUID 不可用时回退生成合法且不同的 U
     }
   });
 });
+
+/* ------------------------------------------------------------------ */
+/* 登录账号 scope 隔离                                                  */
+/* ------------------------------------------------------------------ */
+
+test('getHistoryDatabaseName：无 scope 保持原名；有 scope 加安全后缀且每次动态计算', () => {
+  assert.equal(getHistoryDatabaseName(), DB_NAME);
+  assert.equal(getHistoryDatabaseName('user-1'), `${DB_NAME}--user-1`);
+  assert.equal(getHistoryDatabaseName('../a b:c'), `${DB_NAME}--a_b_c`);
+  assert.equal(getHistoryDatabaseName('   '), DB_NAME);
+  setTestScope('acct-A');
+  assert.equal(getHistoryDatabaseName(), `${DB_NAME}--acct-A`);
+  setTestScope('acct-B');
+  assert.equal(getHistoryDatabaseName(), `${DB_NAME}--acct-B`);
+  cleanupTestScope();
+  assert.equal(getHistoryDatabaseName(), DB_NAME);
+});
+
+test('不同账号 scope 的历史 IndexedDB 完全隔离；清空/删除只影响当前账号，退出不清数据', async () => {
+  await withMockIdb(async (mock) => {
+    try {
+      setTestScope('acct-a');
+      const recordA = await addHistoryRecord(makeInput({ fileName: 'A-历史.pdf' }));
+      assert.equal(getDatabaseRecordName(mock, 'acct-a').stores.get(STORE_NAME).data.size, 1);
+
+      setTestScope('acct-b');
+      // 新账号看不到 acct-a 的记录
+      assert.deepEqual(await listHistoryRecords(), []);
+      const recordB = await addHistoryRecord(makeInput({ fileName: 'B-历史.pdf' }));
+      assert.deepEqual((await listHistoryRecords()).map((item) => item.fileName), ['B-历史.pdf']);
+
+      // 切回 acct-a：复用对应连接/库，只看到自己的记录
+      setTestScope('acct-a');
+      const listA = await listHistoryRecords();
+      assert.deepEqual(listA.map((item) => item.fileName), ['A-历史.pdf']);
+      assert.equal(listA[0].id, recordA.id);
+
+      // 两个账号分别建了不同名字的数据库
+      assert.ok(mock.databases.has(`${DB_NAME}--acct-a`));
+      assert.ok(mock.databases.has(`${DB_NAME}--acct-b`));
+
+      // 清空只影响当前账号 acct-a，acct-b 数据仍在
+      await clearHistoryRecords();
+      assert.equal((await listHistoryRecords()).length, 0);
+      setTestScope('acct-b');
+      assert.equal((await listHistoryRecords()).length, 1);
+      assert.equal((await listHistoryRecords())[0].id, recordB.id);
+
+      // 无 scope 的兼容库（旧静态站 / DSH）独立存在，不受账号库影响
+      cleanupTestScope();
+      assert.equal(getHistoryDatabaseName(), DB_NAME);
+      assert.deepEqual(await listHistoryRecords(), []);
+      await addHistoryRecord(makeInput({ fileName: 'legacy.pdf' }));
+      assert.equal((await listHistoryRecords()).length, 1);
+      assert.ok(mock.databases.has(DB_NAME));
+
+      // 删除账号 B 的记录不影响账号 A
+      setTestScope('acct-b');
+      const bList = await listHistoryRecords();
+      await deleteHistoryRecord(bList[0].id);
+      assert.equal((await listHistoryRecords()).length, 0);
+      setTestScope('acct-a');
+      assert.equal((await listHistoryRecords()).length, 0); // A 之前已清空；库仍然独立存在
+      assert.ok(mock.databases.has(`${DB_NAME}--acct-a`));
+      assert.ok(mock.databases.has(`${DB_NAME}--acct-b`));
+
+      const openedNames = mock.openCalls.map((item) => item.name);
+      assert.ok(openedNames.includes(`${DB_NAME}--acct-a`));
+      assert.ok(openedNames.includes(`${DB_NAME}--acct-b`));
+      assert.ok(openedNames.includes(DB_NAME));
+    } finally {
+      cleanupTestScope();
+    }
+  });
+});
+
+function getDatabaseRecordName(mock, safeScope) {
+  return mock.databases.get(`${DB_NAME}--${safeScope}`);
+}
