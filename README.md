@@ -24,6 +24,8 @@ dsh plugin --profile web add github:felixpu/dsh-print-studio
 
 **<https://felixpu.github.io/dsh-print-studio/>**
 
+![批量打印网页版（右下角可安装到桌面）](docs/pwa-preview.png)
+
 - 无需安装 DSH、Node 或服务器；Windows / macOS 的现代浏览器都可直接使用，文件同样只在本机处理。
 - **Chrome / Edge**：打开后点右下角「安装到桌面」（若浏览器未显示，可用地址栏右侧的安装图标），即可作为独立窗口应用从桌面启动。
 - **Safari（macOS）**：选择「文件 → 添加到程序坞」；iPhone / iPad 用「分享 → 添加到主屏幕」。
