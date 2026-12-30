@@ -153,9 +153,10 @@ test('打印稿包含 A4 纵向单页 / 边距 / 字体 / 字号 / 工具栏 / �
   assert.ok(doc.includes('.pay-toolbar {\n    display: none !important;'));
   assert.ok(doc.includes('background: #ffffff'));
   assert.ok(doc.includes(PAYMENT_DOC_CSS));
-  // 打印稿不自动调 print()：除按钮的 onclick 属性外，不出现脚本块/自动调用。
-  assert.ok(!doc.includes('<script'));
-  assert.ok(!/window\.print\(\)\s*;?\s*<\/script>/.test(doc));
+  // 打印稿只允许：工具栏按钮的 onclick + 屏幕自适应缩放脚本；不自动调 print()。
+  assert.ok(doc.includes('data-pay-fit-script'), '打印稿含屏幕适应窗口缩放脚本');
+  assert.ok(doc.includes('zoom: 1 !important;'), '打印媒体强制恢复 A4 原尺寸');
+  assert.equal((doc.match(/window\.print\(\)/g) || []).length, 1, 'window.print 只出现在按钮 onclick');
 });
 
 test('预览与打印稿共用 renderPaymentSheetHtml，预览无工具栏/按钮', () => {
@@ -422,7 +423,8 @@ test('多页打印稿：工具栏页数/每页份数提示、不自动 print、�
   assert.ok(zhDoc.includes('每页 3 份') && zhDoc.includes('确保全部页面输出'));
   assert.ok(zhDoc.includes('打印 / 另存为 PDF'));
   assert.ok(zhDoc.includes('onclick="window.print()"'));
-  assert.ok(!zhDoc.includes('<script'));
+  assert.ok(zhDoc.includes('data-pay-fit-script'));
+  assert.equal((zhDoc.match(/window\.print\(\)/g) || []).length, 1, '不自动打印：仅按钮 onclick 一处');
   assert.equal(zhDoc.split('onclick="window.print()"').length - 1, 1, '只允许工具栏一个手动打印按钮');
 
   const enDoc = buildPaymentPrintHtml(values, { perPage: 2, lang: 'en' });
@@ -486,4 +488,19 @@ test('多份打印下载文件名：单份原规则；多份含份数与页数�
   // 第一份日期为空时回落今天
   const noDate = [makeValues('X', { date: '' }), makeValues('Y', { date: '' })];
   assert.match(paymentPrintFileName(noDate), /^付款申请单-\d{4}-\d{2}-\d{2}-2份-1页\.html$/);
+});
+
+test('所有填写内容统一靠左，标题和标签保留模板对齐', () => {
+  const html = renderPaymentSheetHtml(makeValues('ALIGN'));
+  const cells = html.match(/<td class="pay-cell[^"]*"[^>]*>/g) || [];
+  const fields = cells.filter((tag) => tag.includes('pay-cell-field'));
+  assert.equal(fields.length, 15, '10 个填写字段 + 5 个签字字段');
+  for (const tag of fields) {
+    assert.match(tag, /pay-align-left/, tag);
+    assert.ok(!tag.includes('pay-align-center') && !tag.includes('pay-align-right'), tag);
+  }
+  assert.ok(html.includes('pay-cell-label pay-label-center'), '带居中模板属性的标签保持居中');
+  assert.ok(html.includes('pay-cell-label pay-label-left'), '原靠左标签保持靠左');
+  assert.ok(/<td class="pay-cell pay-cell-title"[^>]*align="center">/.test(html), '标题保持居中');
+  assert.ok(PAYMENT_DOC_CSS.includes('.pay-align-left { text-align: left; }'));
 });

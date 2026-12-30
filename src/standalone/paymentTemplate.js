@@ -448,7 +448,8 @@ export function renderPaymentSheetHtml(rawValues, layout) {
         const alignClass = cell.align === 'center' ? ' pay-label-center' : ' pay-label-left';
         return `<td class="pay-cell pay-cell-label${alignClass}" colspan="${cell.span}">${cellInnerHtml(cell, values, resolvedLayout)}</td>`;
       }
-      const alignClass = cell.align === 'center' ? ' pay-align-center' : cell.align === 'right' ? ' pay-align-right' : ' pay-align-left';
+      // 所有用户填写内容（含日期、收付款字段与签字栏）统一靠左；标题和标签保持模板原对齐。
+      const alignClass = ' pay-align-left';
       const isWrap = cell.fit === 'wrap' || cell.fit === 'wrapSmall';
       const smallClass = cell.fit === 'wrapSmall' ? ' pay-field-small' : '';
       const fitClass = isWrap ? ' pay-field-wrap' : ' pay-field-single';
@@ -891,6 +892,11 @@ body.pay-doc-preview .pay-stage-pages {
     break-after: auto !important;
     page-break-after: auto !important;
   }
+  /* 屏幕预览会按视口缩放页面；实际打印必须恢复 A4 原尺寸。 */
+  .pay-page,
+  .pay-stage > .pay-sheet {
+    zoom: 1 !important;
+  }
   .pay-stage-pages .pay-page:not(:last-child) {
     break-after: page;
     page-break-after: always;
@@ -919,6 +925,56 @@ body.pay-doc-preview .pay-stage-pages {
 }
 
 `;
+
+/**
+ * 仅用于“新标签页打印稿”的屏幕适配脚本：把 A4 纸按当前窗口大小整体缩放，避免打印预览
+ * 固定 100% 宽度/高度导致表格被窗口裁切。打印媒体下 CSS 会强制 zoom:1；脚本不调用 window.print()。
+ */
+const PAYMENT_SCREEN_FIT_SCRIPT = [
+  '<script data-pay-fit-script>',
+  '(function () {',
+  '  var PAGE_W = 210 * 96 / 25.4;',
+  '  var PAGE_H = 297 * 96 / 25.4;',
+  '  function targets() {',
+  '    var list = document.querySelectorAll(\'.pay-stage-pages .pay-page\');',
+  '    if (list.length) return list;',
+  '    var single = document.querySelector(\'.pay-stage > .pay-sheet\');',
+  '    return single ? [single] : [];',
+  '  }',
+  '  function fitPreview() {',
+  '    var nodes = targets();',
+  '    if (!nodes.length) return;',
+  '    var toolbar = document.querySelector(\'.pay-toolbar\');',
+  '    var toolbarH = toolbar ? toolbar.getBoundingClientRect().height : 0;',
+  '    var availableW = Math.max(200, document.documentElement.clientWidth - 24);',
+  '    var availableH = Math.max(200, window.innerHeight - toolbarH - 56);',
+  '    var scale = Math.min(1, availableW / PAGE_W, availableH / PAGE_H);',
+  '    if (!isFinite(scale) || scale <= 0) scale = 1;',
+  '    scale = Math.max(0.25, scale);',
+  '    for (var i = 0; i < nodes.length; i += 1) {',
+  '      nodes[i].style.zoom = String(scale);',
+  '    }',
+  '  }',
+  '  function resetPreviewZoom() {',
+  '    var nodes = targets();',
+  '    for (var i = 0; i < nodes.length; i += 1) nodes[i].style.zoom = \'\';',
+  '  }',
+  '  var frame = 0;',
+  '  function scheduleFit() {',
+  '    if (frame) cancelAnimationFrame(frame);',
+  '    frame = requestAnimationFrame(function () { frame = 0; fitPreview(); });',
+  '  }',
+  '  window.addEventListener(\'resize\', scheduleFit);',
+  '  window.addEventListener(\'orientationchange\', scheduleFit);',
+  '  window.addEventListener(\'beforeprint\', resetPreviewZoom);',
+  '  window.addEventListener(\'afterprint\', scheduleFit);',
+  '  var bar = document.querySelector(\'.pay-toolbar\');',
+  '  if (bar && window.ResizeObserver) new ResizeObserver(scheduleFit).observe(bar);',
+  '  if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleFit).catch(function () {});',
+  '  fitPreview();',
+  '})();',
+  '</script>',
+].join('\n');
 
 /** 打印稿/预览使用的完整 CSS（包含纸张表格 + 屏幕工具栏 + 打印媒体规则）。 */
 export const PAYMENT_DOC_CSS = `${PAYMENT_SHEET_CSS}${PAYMENT_DOC_CHROME_CSS}`;
@@ -1022,6 +1078,7 @@ export function buildPaymentPrintHtml(rawValuesOrArray, options = {}) {
       `<body class="${bodyClass}">`,
       toolbarHtml,
       `<main class="pay-stage">${renderPaymentSheetHtml(values)}</main>`,
+      preview ? '' : PAYMENT_SCREEN_FIT_SCRIPT,
       '</body>',
       '</html>',
     ].join('');
@@ -1060,6 +1117,7 @@ export function buildPaymentPrintHtml(rawValuesOrArray, options = {}) {
     `<body class="${bodyClass}">`,
     toolbarHtml,
     `<main class="pay-stage pay-stage-pages">${pagesHtml}</main>`,
+    preview ? '' : PAYMENT_SCREEN_FIT_SCRIPT,
     '</body>',
     '</html>',
   ].join('');
