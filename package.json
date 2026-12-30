@@ -1,6 +1,6 @@
 {
   "name": "dsh-print-studio",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "批量打印 DSH 插件：把 PDF 与图片按自定义版式拼版、预览、下载或打印。",
   "type": "module",
   "author": "felixpu",

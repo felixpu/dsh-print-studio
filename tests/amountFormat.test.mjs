@@ -53,25 +53,71 @@ test('sanitizeAmountInput：小数最多 2 位截断、整数最多 16 位截断
   assert.equal(sanitizeAmountInput('1.2345.6'), '1.23');
 });
 
-test('formatAmountDisplay：固定 2 位小数 + 千分位；空/无数字返回空', () => {
+test('formatAmountDisplay：角分都为 0 隐藏 .00，有角/分保留两位小数；空/无数字返回空', () => {
   assert.equal(formatAmountDisplay(''), '');
   assert.equal(formatAmountDisplay('abc'), '');
   assert.equal(formatAmountDisplay('¥￥人民币'), '');
+  assert.equal(formatAmountDisplay('   '), '');
   assert.equal(formatAmountDisplay(null), '');
   assert.equal(formatAmountDisplay(undefined), '');
-  assert.equal(formatAmountDisplay('1234'), '1,234.00');
+
+  // 角分都为 0：整数千分位，无 .00（无小数、.0、.00、末尾点）
+  assert.equal(formatAmountDisplay('0'), '0');
+  assert.equal(formatAmountDisplay('0.0'), '0');
+  assert.equal(formatAmountDisplay('0.00'), '0');
+  assert.equal(formatAmountDisplay('0.'), '0');
+  assert.equal(formatAmountDisplay('.'), '0');
+  assert.equal(formatAmountDisplay('000'), '0');
+  assert.equal(formatAmountDisplay('000.00'), '0');
+  assert.equal(formatAmountDisplay('1234'), '1,234');
+  assert.equal(formatAmountDisplay('1234.0'), '1,234');
+  assert.equal(formatAmountDisplay('1234.00'), '1,234');
+  assert.equal(formatAmountDisplay('1234.'), '1,234');
+  assert.equal(formatAmountDisplay('001234'), '1,234');
+  assert.equal(formatAmountDisplay('-1234'), '1,234');
+  assert.equal(formatAmountDisplay('1,234.00'), '1,234');
+  assert.equal(formatAmountDisplay('¥1,234.00 元'), '1,234');
+  assert.equal(formatAmountDisplay('人民币 1,234 元'), '1,234');
+  assert.equal(formatAmountDisplay('100000001'), '100,000,001');
+  assert.equal(formatAmountDisplay(1234), '1,234');
+
+  // 只要角或分不为 0：保留两位小数 + 千分位
   assert.equal(formatAmountDisplay('1234.5'), '1,234.50');
+  assert.equal(formatAmountDisplay('1234.50'), '1,234.50');
+  assert.equal(formatAmountDisplay('1234.05'), '1,234.05');
   assert.equal(formatAmountDisplay('1234.56'), '1,234.56');
   assert.equal(formatAmountDisplay('1,234.5'), '1,234.50');
   assert.equal(formatAmountDisplay('¥1,234.5 元'), '1,234.50');
-  assert.equal(formatAmountDisplay('0'), '0.00');
-  assert.equal(formatAmountDisplay('0.'), '0.00');
   assert.equal(formatAmountDisplay('.5'), '0.50');
-  assert.equal(formatAmountDisplay('001234'), '1,234.00');
-  assert.equal(formatAmountDisplay('1234.567'), '1,234.56');
-  assert.equal(formatAmountDisplay('1234567890123456'), '1,234,567,890,123,456.00');
-  assert.equal(formatAmountDisplay('-1234'), '1,234.00');
+  assert.equal(formatAmountDisplay('0.5'), '0.50');
+  assert.equal(formatAmountDisplay('0.05'), '0.05');
+  assert.equal(formatAmountDisplay('0.50'), '0.50');
+  assert.equal(formatAmountDisplay('0.005'), '0');
   assert.equal(formatAmountDisplay(1234.5), '1,234.50');
+
+  // 超过 2 位仍按 sanitize 截断后再套规则
+  assert.equal(formatAmountDisplay('1234.567'), '1,234.56');
+  assert.equal(formatAmountDisplay('1234.001'), '1,234');
+  assert.equal(formatAmountDisplay('1234.999'), '1,234.99');
+  assert.equal(formatAmountDisplay('0.999'), '0.99');
+
+  // 16 位上限不变：整数隐藏 .00，有小数保留两位
+  assert.equal(formatAmountDisplay('1234567890123456'), '1,234,567,890,123,456');
+  assert.equal(formatAmountDisplay('1234567890123456.00'), '1,234,567,890,123,456');
+  assert.equal(formatAmountDisplay('1234567890123456.5'), '1,234,567,890,123,456.50');
+  assert.equal(formatAmountDisplay('12345678901234567'), '1,234,567,890,123,456');
+  assert.equal(formatAmountDisplay('12345678901234567.8'), '1,234,567,890,123,456.80');
+
+  // sanitize（编辑态）保持不变，不因展示规则去掉 .0/.00/末尾点
+  assert.equal(sanitizeAmountInput('1234.00'), '1,234.00');
+  assert.equal(sanitizeAmountInput('1234.0'), '1,234.0');
+  assert.equal(sanitizeAmountInput('1234.'), '1,234.');
+  // 中文大写规则不随之改变，且不依赖展示层文本
+  assert.equal(amountToChineseUppercase('1234'), '人民币壹仟贰佰叁拾肆元整');
+  assert.equal(amountToChineseUppercase('1234.00'), '人民币壹仟贰佰叁拾肆元整');
+  assert.equal(amountToChineseUppercase('1234.5'), '人民币壹仟贰佰叁拾肆元伍角整');
+  assert.equal(amountToChineseUppercase('1234.05'), '人民币壹仟贰佰叁拾肆元零伍分');
+  assert.equal(amountToChineseUppercase(formatAmountDisplay('1234.00')), '人民币壹仟贰佰叁拾肆元整');
 });
 
 test('amountToChineseUppercase：需求给定样例全部精确匹配', () => {

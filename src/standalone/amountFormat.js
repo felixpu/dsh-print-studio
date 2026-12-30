@@ -3,7 +3,8 @@
  *
  * - sanitizeAmountInput：编辑输入用 → 数字 + 首个小数点 + 自动千分位；小数最多 2 位、整数最多 16 位；
  *   保留末尾小数点/1 位小数便于继续输入；忽略逗号、空格、¥/￥、人民币/元、字母、负号等非数字字符。
- * - formatAmountDisplay：预览/打印用 → 固定 2 位小数的千分位格式（1,234.50）；空/无数字 → ''。
+ * - formatAmountDisplay：预览/打印/失焦用 → 千分位格式；角分均为 0 时隐藏 .00（1,234），
+ *   有角或分时保留两位小数（1,234.50）；空/无数字 → ''。
  * - amountToChineseUppercase：标准中文大写金额，前缀「人民币」；空 → ''。
  *   （最大支持 16 位整数：个/万/亿/万亿分组）。
  */
@@ -71,8 +72,11 @@ export function sanitizeAmountInput(raw) {
 }
 
 /**
- * 预览/打印用规范格式：固定 2 位小数 + 千分位。
- * 例：'1234' → '1,234.00'；'1234.5' → '1,234.50'；'¥1,234.5 元' → '1,234.50'；空/无数字 → ''。
+ * 预览/打印/失焦用规范格式：千分位 + 按角分显示；
+ * 角分都为 0（无小数、.0、.00、末尾点）时只返回整数千分位，不带 .00；
+ * 只要角或分不为 0 就保留固定两位小数。
+ * 例：'1234' → '1,234'；'1234.00' → '1,234'；'1234.5' → '1,234.50'；
+ *     '¥1,234.5 元' → '1,234.50'；空/无数字 → ''。
  */
 export function formatAmountDisplay(raw) {
   try {
@@ -82,6 +86,7 @@ export function formatAmountDisplay(raw) {
     const integerPart = dot >= 0 ? cleaned.slice(0, dot) : cleaned;
     const fractionPart = dot >= 0 ? cleaned.slice(dot + 1) : '';
     const paddedFraction = (fractionPart + '00').slice(0, MAX_FRACTION_DIGITS);
+    if (paddedFraction === '00') return integerPart;
     return `${integerPart}.${paddedFraction}`;
   } catch {
     return '';
