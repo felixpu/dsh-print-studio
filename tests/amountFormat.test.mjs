@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   amountToChineseUppercase,
   formatAmountDisplay,
+  formatAmountWithUppercase,
   sanitizeAmountInput,
 } from '../src/standalone/amountFormat.js';
 
@@ -141,6 +142,64 @@ test('amountToChineseUppercase：需求给定样例全部精确匹配', () => {
   for (const [input, expected] of cases) {
     assert.equal(amountToChineseUppercase(input), expected, `input=${input}`);
   }
+});
+
+test('formatAmountWithUppercase：规范数字 + 全角括号大写（括号内无「人民币」），与去 .00 规则组合', () => {
+  assert.equal(formatAmountWithUppercase('111111.56'), '111,111.56（壹拾壹万壹仟壹佰壹拾壹元伍角陆分）');
+  assert.equal(formatAmountWithUppercase('1234'), '1,234（壹仟贰佰叁拾肆元整）');
+  assert.equal(formatAmountWithUppercase('1234.5'), '1,234.50（壹仟贰佰叁拾肆元伍角整）');
+  assert.equal(formatAmountWithUppercase('1234.50'), '1,234.50（壹仟贰佰叁拾肆元伍角整）');
+  assert.equal(formatAmountWithUppercase('1234.00'), '1,234（壹仟贰佰叁拾肆元整）');
+  assert.equal(formatAmountWithUppercase('1234.0'), '1,234（壹仟贰佰叁拾肆元整）');
+  assert.equal(formatAmountWithUppercase('1234.'), '1,234（壹仟贰佰叁拾肆元整）');
+  assert.equal(formatAmountWithUppercase('0'), '0（零元整）');
+  assert.equal(formatAmountWithUppercase('0.00'), '0（零元整）');
+  assert.equal(formatAmountWithUppercase('0.05'), '0.05（零元零伍分）');
+  assert.equal(formatAmountWithUppercase('0.5'), '0.50（零元伍角整）');
+  assert.equal(formatAmountWithUppercase('100000001'), '100,000,001（壹亿零壹元整）');
+  assert.equal(formatAmountWithUppercase('1234.001'), '1,234（壹仟贰佰叁拾肆元整）');
+  assert.equal(formatAmountWithUppercase('1234.567'), '1,234.56（壹仟贰佰叁拾肆元伍角陆分）');
+  assert.equal(formatAmountWithUppercase('1234.05'), '1,234.05（壹仟贰佰叁拾肆元零伍分）');
+  assert.equal(formatAmountWithUppercase('¥1,111,111.56 元'), '1,111,111.56（壹佰壹拾壹万壹仟壹佰壹拾壹元伍角陆分）');
+  assert.equal(formatAmountWithUppercase('人民币 1234.50 元'), '1,234.50（壹仟贰佰叁拾肆元伍角整）');
+  // 含「人民币」的输入清洗后，单元格结果任何位置都不应再出现它
+  assert.equal(formatAmountWithUppercase('人民币 1234.00 元').includes('人民币'), false);
+  // 1000 亿以内大额（12 位整数）两位小数完整保留
+  assert.equal(
+    formatAmountWithUppercase('999999999999.99'),
+    '999,999,999,999.99（玖仟玖佰玖拾玖亿玖仟玖佰玖拾玖万玖仟玖佰玖拾玖元玖角玖分）',
+  );
+  // 16 位整数上限：按既有万亿分组规则，括号内无「人民币」
+  assert.equal(
+    formatAmountWithUppercase('1234567890123456'),
+    '1,234,567,890,123,456（壹仟贰佰叁拾肆万亿伍仟陆佰柒拾捌亿玖仟零壹拾贰万叁仟肆佰伍拾陆元整）',
+  );
+  assert.equal(
+    formatAmountWithUppercase('1234567890123456.5'),
+    '1,234,567,890,123,456.50（壹仟贰佰叁拾肆万亿伍仟陆佰柒拾捌亿玖仟零壹拾贰万叁仟肆佰伍拾陆元伍角整）',
+  );
+  // 16 位以上按 sanitize 截断到 16 位后再生成
+  assert.equal(
+    formatAmountWithUppercase('12345678901234567'),
+    '1,234,567,890,123,456（壹仟贰佰叁拾肆万亿伍仟陆佰柒拾捌亿玖仟零壹拾贰万叁仟肆佰伍拾陆元整）',
+  );
+  // 空 / 无效输入返回空串
+  assert.equal(formatAmountWithUppercase(''), '');
+  assert.equal(formatAmountWithUppercase('   '), '');
+  assert.equal(formatAmountWithUppercase('abc'), '');
+  assert.equal(formatAmountWithUppercase('¥￥人民币 元'), '');
+  assert.equal(formatAmountWithUppercase(null), '');
+  assert.equal(formatAmountWithUppercase(undefined), '');
+  // 纯函数不抛错、不修改入参
+  for (const value of ['111111.56', 0, -1, NaN, Infinity, [], {}, Symbol('x'), 10n]) {
+    assert.doesNotThrow(() => formatAmountWithUppercase(value));
+  }
+  // 输入框展示/大写提示的原有 API 保持规则不变
+  assert.equal(formatAmountDisplay('111111.56'), '111,111.56');
+  assert.equal(amountToChineseUppercase('111111.56'), '人民币壹拾壹万壹仟壹佰壹拾壹元伍角陆分');
+  assert.equal(formatAmountWithUppercase('111111.56').includes('人民币'), false);
+  assert.ok(formatAmountWithUppercase('111111.56').startsWith('111,111.56（'));
+  assert.ok(formatAmountWithUppercase('111111.56').endsWith('）'));
 });
 
 test('amountToChineseUppercase：零、空值、内部连续零/跨组零/组末零、万亿大数', () => {

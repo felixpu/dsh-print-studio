@@ -5,6 +5,8 @@
  *   保留末尾小数点/1 位小数便于继续输入；忽略逗号、空格、¥/￥、人民币/元、字母、负号等非数字字符。
  * - formatAmountDisplay：预览/打印/失焦用 → 千分位格式；角分均为 0 时隐藏 .00（1,234），
  *   有角或分时保留两位小数（1,234.50）；空/无数字 → ''。
+ * - formatAmountWithUppercase：金额单元格用 → 规范数字 + 全角括号中文大写（括号内不含「人民币」）；
+ *   空/无数字 → ''。
  * - amountToChineseUppercase：标准中文大写金额，前缀「人民币」；空 → ''。
  *   （最大支持 16 位整数：个/万/亿/万亿分组）。
  */
@@ -88,6 +90,25 @@ export function formatAmountDisplay(raw) {
     const paddedFraction = (fractionPart + '00').slice(0, MAX_FRACTION_DIGITS);
     if (paddedFraction === '00') return integerPart;
     return `${integerPart}.${paddedFraction}`;
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * 金额单元格展示格式：规范数字金额 + 全角括号中文大写，括号内去掉「人民币」前缀。
+ * 例：'111111.56' → '111,111.56（壹拾壹万壹仟壹佰壹拾壹元伍角陆分）'；
+ *     '1234' → '1,234（壹仟贰佰叁拾肆元整）'；'0' → '0（零元整）'；
+ *     空/无数字 → ''。中文大写异常为空时回退为规范数字金额。
+ */
+export function formatAmountWithUppercase(raw) {
+  try {
+    const display = formatAmountDisplay(raw);
+    if (!display) return '';
+    const uppercase = amountToChineseUppercase(raw);
+    const cn = typeof uppercase === 'string' ? uppercase.replace(/^人民币/, '') : '';
+    if (!cn) return display;
+    return `${display}（${cn}）`;
   } catch {
     return '';
   }

@@ -29,6 +29,7 @@ import {
 import {
   amountToChineseUppercase,
   formatAmountDisplay,
+  formatAmountWithUppercase,
   sanitizeAmountInput,
 } from './amountFormat.js';
 
@@ -354,10 +355,10 @@ function formatText(template, vars) {
   return text;
 }
 
-/** 预览/打印前把金额映射为规范显示（千分位 + 固定 2 位小数），不修改原始 values。 */
+/** 预览/打印前把金额映射为规范数字+括号中文大写（括号内无「人民币」），不修改原始 values。 */
 function toDisplayValues(rawValues) {
   const source = rawValues && typeof rawValues === 'object' ? rawValues : {};
-  return { ...source, amount: formatAmountDisplay(source.amount) };
+  return { ...source, amount: formatAmountWithUppercase(source.amount) };
 }
 
 function localStorageAvailable() {
@@ -1061,7 +1062,7 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
     const batch = totalForms > 1;
     const totalPages = Math.max(1, Math.ceil(totalForms / perPage));
     // 单份走旧单值路径（保持原打印行为）；多份按 perPage 分组分页（每页按实际份数 k 版式）。
-    // 打印前金额已映射为规范千分位两位小数（toDisplayValues），模板仍只做纯文本转义。
+    // 打印前金额已映射为规范数字+括号中文大写（toDisplayValues），模板仍只做纯文本转义。
     const html = batch
       ? buildPaymentPrintHtml(allValues, { lang: langKey, perPage })
       : buildPaymentPrintHtml(toDisplayValues(values), { lang: langKey });
