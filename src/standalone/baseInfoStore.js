@@ -39,14 +39,23 @@ function sanitizeScopeSuffix(raw) {
 }
 
 /**
+ * 通用 scope 隔离存储键：无 scope 返回 baseKey 本身；有 scope 返回 `${baseKey}:${safeScope}`。
+ * 每次调用动态读取全局 scope，不固化在模块加载期；供基础资料、字段预设等模块共用。
+ */
+export function getScopedStorageKey(baseKey) {
+  if (typeof baseKey !== 'string' || baseKey === '') return baseKey;
+  const safe = sanitizeScopeSuffix(readPrintToolboxScope());
+  return safe ? `${baseKey}:${safe}` : baseKey;
+}
+
+/**
  * 动态生成当前账号的基础资料存储键：
  * - 无 scope：原 BASE_INFO_STORAGE_KEY（兼容旧静态站 / DSH / 测试）；
  * - 有 scope：`${BASE_INFO_STORAGE_KEY}:${safeScope}`（同一浏览器不同账号互不可见）。
  * 每次 load/save 都重新计算，不固化在模块加载期。
  */
 export function getBaseInfoStorageKey() {
-  const safe = sanitizeScopeSuffix(readPrintToolboxScope());
-  return safe ? `${BASE_INFO_STORAGE_KEY}:${safe}` : BASE_INFO_STORAGE_KEY;
+  return getScopedStorageKey(BASE_INFO_STORAGE_KEY);
 }
 
 /** 每种单位列表最多保存的条数（过滤、去重后的前 N 条生效）。 */

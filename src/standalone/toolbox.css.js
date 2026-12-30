@@ -357,7 +357,7 @@ export const TOOLBOX_CSS = `
 
 .tbox-pay-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.22fr) minmax(340px, 0.92fr);
+  grid-template-columns: minmax(0, 0.8fr) minmax(420px, 1.2fr);
   align-items: start;
   gap: 16px;
   min-width: 0;
@@ -634,8 +634,9 @@ export const TOOLBOX_CSS = `
 /* ---------- 右侧预览 ---------- */
 
 .tbox-preview-card {
-  position: sticky;
-  top: 86px;
+  /* 放大预览后整卡高度可能超过视口：取消 sticky，避免纸张/提示/pager 底部被固定裁切。 */
+  position: static;
+  top: auto;
   align-self: start;
   padding: 15px 16px 14px;
   display: flex;
@@ -692,7 +693,7 @@ export const TOOLBOX_CSS = `
 .tbox-preview-wrap {
   position: relative;
   width: 100%;
-  max-width: min(560px, max(240px, calc((100vh - 260px) * 0.70707)));
+  max-width: min(700px, max(300px, calc((100vh - 130px) * 0.70707)));
   margin: 0 auto;
   aspect-ratio: 210 / 297;
   overflow: hidden;
@@ -1963,6 +1964,23 @@ export const TOOLBOX_CSS = `
   white-space: nowrap;
 }
 
+.tbox-reason-preset-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.tbox-amount-uppercase {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 /* ---------- 隐藏下载锚点 ---------- */
 
 .tbox-visually-hidden {
@@ -1982,7 +2000,7 @@ export const TOOLBOX_CSS = `
 
 @media (max-width: 1120px) {
   .tbox-preview-wrap {
-    max-width: 560px;
+    max-width: 620px;
   }
 }
 
@@ -1995,7 +2013,7 @@ export const TOOLBOX_CSS = `
     position: static;
   }
   .tbox-preview-wrap {
-    max-width: 560px;
+    max-width: 620px;
   }
 }
 

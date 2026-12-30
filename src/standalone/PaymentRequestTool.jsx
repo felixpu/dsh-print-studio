@@ -20,6 +20,17 @@ import {
   localTodayIso,
   paymentPrintFileName,
 } from './paymentTemplate.js';
+import {
+  addPaymentPresetValue,
+  getPaymentPresetOptions,
+  loadPaymentPresetState,
+  persistPaymentPresetState,
+} from './paymentPresetStore.js';
+import {
+  amountToChineseUppercase,
+  formatAmountDisplay,
+  sanitizeAmountInput,
+} from './amountFormat.js';
 
 const PAY_TEXT = {
   zh: {
@@ -68,13 +79,13 @@ const PAY_TEXT = {
     fieldHandler: '经办人',
 
     noteBankAccount: '文本，保留前导零',
-    noteAmount: '自由填写，不自动转大写',
+    noteAmount: '仅限数字 · 自动千分位 · 最多两位小数',
     selectPayeePlaceholder: '选择常用收款单位（或手动填写）',
     selectPayerPlaceholder: '选择常用付款单位（或手动填写）',
-    placeholderDepartment: '如：财务部',
-    placeholderAmount: '如：人民币 12,345.67 元',
+    placeholderDepartment: '选择或输入部门',
+    placeholderAmount: '如：12,345.67',
     placeholderPayeeName: '收款单位全称',
-    placeholderPayeeBank: '开户银行全称',
+    placeholderPayeeBank: '选择或输入开户银行',
     placeholderPayeeBankAccount: '银行账号',
     placeholderPayerName: '付款单位全称',
     placeholderPayerTaxNo: '纳税人识别号',
@@ -82,6 +93,11 @@ const PAY_TEXT = {
     placeholderReason: '填写付款事由、合同/发票信息等',
     placeholderSignature: '可留空',
     placeholderHandler: '经办人姓名',
+    presetInputTitle: '可从下拉选择预置项，也可直接输入',
+    reasonPresetLabel: '常用付款理由',
+    reasonPresetPlaceholder: '选择常用理由（可自行输入）',
+    amountUppercaseLabel: '中文大写：',
+    amountUppercaseEmpty: '输入金额后自动生成',
 
     savePayee: '保存为常用收款单位',
     savePayer: '保存为常用付款单位',
@@ -216,13 +232,13 @@ const PAY_TEXT = {
     fieldHandler: 'Handler',
 
     noteBankAccount: 'Text, leading zeros kept',
-    noteAmount: 'Free text, no automatic uppercase amount',
+    noteAmount: 'Digits only · thousands separators · up to 2 decimals',
     selectPayeePlaceholder: 'Choose a saved payee (or type manually)',
     selectPayerPlaceholder: 'Choose a saved payer (or type manually)',
-    placeholderDepartment: 'e.g. Finance',
-    placeholderAmount: 'e.g. CNY 12,345.67',
+    placeholderDepartment: 'Choose or enter a department',
+    placeholderAmount: 'e.g. 12,345.67',
     placeholderPayeeName: 'Full payee name',
-    placeholderPayeeBank: 'Full bank name',
+    placeholderPayeeBank: 'Choose or enter a bank',
     placeholderPayeeBankAccount: 'Bank account number',
     placeholderPayerName: 'Full payer name',
     placeholderPayerTaxNo: 'Tax identification number',
@@ -230,6 +246,11 @@ const PAY_TEXT = {
     placeholderReason: 'Purpose, contract or invoice details',
     placeholderSignature: 'Leave blank',
     placeholderHandler: 'Handler name',
+    presetInputTitle: 'Choose a preset from the list or type your own',
+    reasonPresetLabel: 'Common payment reasons',
+    reasonPresetPlaceholder: 'Choose a common reason (or type below)',
+    amountUppercaseLabel: 'Uppercase CNY amount: ',
+    amountUppercaseEmpty: 'Generated automatically once you enter an amount',
 
     savePayee: 'Save as common payee',
     savePayer: 'Save as common payer',
@@ -331,6 +352,12 @@ function formatText(template, vars) {
     text = text.split(`{${key}}`).join(String(vars[key] === undefined || vars[key] === null ? '' : vars[key]));
   }
   return text;
+}
+
+/** 预览/打印前把金额映射为规范显示（千分位 + 固定 2 位小数），不修改原始 values。 */
+function toDisplayValues(rawValues) {
+  const source = rawValues && typeof rawValues === 'object' ? rawValues : {};
+  return { ...source, amount: formatAmountDisplay(source.amount) };
 }
 
 function localStorageAvailable() {
@@ -544,6 +571,8 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
   const [forms, setForms] = useState(() => [createDefaultPaymentForm(null)]);
   const [activeFormId, setActiveFormId] = useState(() => forms[0].id);
   const [baseInfo, setBaseInfo] = useState(() => createEmptyBaseInfo());
+  // 字段预置候选（部门/开户银行/付款理由/签字栏）：工具级全局 state，不随份切换清空；按账号 scope 落盘。
+  const [presetState, setPresetState] = useState(() => loadPaymentPresetState());
   const [baseInfoReady, setBaseInfoReady] = useState(false);
   const [storageIssue, setStorageIssue] = useState(null);
   const [payeeHint, setPayeeHint] = useState(null);
@@ -560,6 +589,7 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
   const downloadRef = useRef(null);
   const wasInfoOpenRef = useRef(false);
   const downloadUrlsRef = useRef([]);
+  const presetStateRef = useRef(presetState);
 
   // 当前份派生值：既有的表单/预览/保存逻辑都只作用于 active form，其他份数据不受影响。
   const formCount = forms.length;
@@ -579,6 +609,22 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
 
   function setField(field, value) {
     updateActiveForm((form) => ({ ...form, values: { ...form.values, [field]: value } }));
+  }
+
+  function rememberPreset(field, rawValue) {
+    const value = typeof rawValue === 'string' ? rawValue.trim() : '';
+    if (!value) return;
+    const prev = presetStateRef.current;
+    const next = addPaymentPresetValue(prev, field, value);
+    presetStateRef.current = next;
+    setPresetState(next);
+    // 非抛持久化 helper：存储失败不影响本次会话内存候选与输入。
+    persistPaymentPresetState(next);
+  }
+
+  function handleReasonPresetChange(event) {
+    const value = event.target.value;
+    if (value) setField('reason', value);
   }
 
   function applyInfoDefaults(info, fillOnlyEmpty = true) {
@@ -722,11 +768,12 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
 
   const previewHtml = useMemo(() => {
     // 单份保持原单份预览；多份时显示当前份所在的整页（可能包含同页其它份），与打印共用页级版式。
+    // 预览前统一把金额映射为规范格式（千分位 + 固定 2 位小数），不修改表单状态。
     if (forms.length <= 1) {
-      return buildPaymentPreviewHtml(forms[0] ? forms[0].values : values, { lang: langKey });
+      return buildPaymentPreviewHtml(toDisplayValues(forms[0] ? forms[0].values : values), { lang: langKey });
     }
     const start = activePageIndex * perPage;
-    const pageSlice = forms.slice(start, start + perPage).map((form) => form.values);
+    const pageSlice = forms.slice(start, start + perPage).map((form) => toDisplayValues(form.values));
     return buildPaymentPreviewHtml(pageSlice, { lang: langKey, perPage });
   }, [forms, activePageIndex, perPage, langKey, values]);
 
@@ -1009,14 +1056,15 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
     } catch {
       printTab = null;
     }
-    const allValues = forms.map((form) => form.values);
+    const allValues = forms.map((form) => toDisplayValues(form.values));
     const totalForms = allValues.length;
     const batch = totalForms > 1;
     const totalPages = Math.max(1, Math.ceil(totalForms / perPage));
     // 单份走旧单值路径（保持原打印行为）；多份按 perPage 分组分页（每页按实际份数 k 版式）。
+    // 打印前金额已映射为规范千分位两位小数（toDisplayValues），模板仍只做纯文本转义。
     const html = batch
       ? buildPaymentPrintHtml(allValues, { lang: langKey, perPage })
-      : buildPaymentPrintHtml(values, { lang: langKey });
+      : buildPaymentPrintHtml(toDisplayValues(values), { lang: langKey });
     const fileName = batch
       ? paymentPrintFileName(allValues, { perPage })
       : paymentPrintFileName(values);
@@ -1094,6 +1142,17 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
   const previewNote = multiForm
     ? formatText(text.previewNoteMulti, { pages: pageCount, perPage })
     : text.previewNote;
+  const departmentOptions = getPaymentPresetOptions('department', presetState, [baseInfoReady ? baseInfo.defaults.department : '']);
+  const payeeBankOptions = getPaymentPresetOptions('payeeBank', presetState);
+  const reasonOptions = getPaymentPresetOptions('reason', presetState);
+  const signCashierOptions = getPaymentPresetOptions('signCashier', presetState);
+  const signGeneralManagerOptions = getPaymentPresetOptions('signGeneralManager', presetState);
+  const signFinanceManagerOptions = getPaymentPresetOptions('signFinanceManager', presetState);
+  const signDepartmentHeadOptions = getPaymentPresetOptions('signDepartmentHead', presetState);
+  const signHandlerOptions = getPaymentPresetOptions('signHandler', presetState, [baseInfoReady ? baseInfo.defaults.handler : '']);
+  const amountUppercaseText = values.amount && values.amount.trim()
+    ? amountToChineseUppercase(values.amount)
+    : text.amountUppercaseEmpty;
 
   return (
     <div className="tbox-payment">
@@ -1278,10 +1337,16 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
                       value={values.department}
                       maxLength={PAYMENT_FIELDS.department.maxLength}
                       onChange={(event) => setField('department', event.target.value)}
+                      onBlur={(event) => rememberPreset('department', event.target.value)}
+                      list="tbox-pay-department-presets"
+                      title={text.presetInputTitle}
                       placeholder={text.placeholderDepartment}
                       autoComplete="off"
                       spellCheck={false}
                     />
+                    <datalist id="tbox-pay-department-presets">
+                      {departmentOptions.map((option) => <option key={option} value={option} />)}
+                    </datalist>
                   </div>
                   <div className="tbox-field">
                     <label className="tbox-label" htmlFor="tbox-pay-date">
@@ -1303,14 +1368,20 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
                     <input
                       id="tbox-pay-amount"
                       type="text"
-                      className="tbox-input"
+                      className="tbox-input tbox-input-nums"
                       value={values.amount}
                       maxLength={PAYMENT_FIELDS.amount.maxLength}
-                      onChange={(event) => setField('amount', event.target.value)}
+                      inputMode="decimal"
+                      onChange={(event) => setField('amount', sanitizeAmountInput(event.target.value))}
+                      onBlur={(event) => setField('amount', formatAmountDisplay(event.target.value))}
                       placeholder={text.placeholderAmount}
                       autoComplete="off"
                       spellCheck={false}
                     />
+                    <span className="tbox-amount-uppercase" aria-live="polite">
+                      {text.amountUppercaseLabel}
+                      {amountUppercaseText}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1386,10 +1457,16 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
                       value={values.payeeBank}
                       maxLength={PAYMENT_FIELDS.payeeBank.maxLength}
                       onChange={(event) => setField('payeeBank', event.target.value)}
+                      onBlur={(event) => rememberPreset('payeeBank', event.target.value)}
+                      list="tbox-pay-payee-bank-presets"
+                      title={text.presetInputTitle}
                       placeholder={text.placeholderPayeeBank}
                       autoComplete="off"
                       spellCheck={false}
                     />
+                    <datalist id="tbox-pay-payee-bank-presets">
+                      {payeeBankOptions.map((option) => <option key={option} value={option} />)}
+                    </datalist>
                   </div>
                   <div className="tbox-field">
                     <label className="tbox-label" htmlFor="tbox-pay-payee-account">
@@ -1517,6 +1594,19 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
                   <label className="tbox-label" htmlFor="tbox-pay-reason">
                     <span>{text.fieldReason}</span>
                   </label>
+                  <div className="tbox-reason-preset-row">
+                    <select
+                      id="tbox-pay-reason-preset"
+                      className="tbox-select"
+                      aria-label={text.reasonPresetLabel}
+                      title={text.reasonPresetLabel}
+                      value=""
+                      onChange={handleReasonPresetChange}
+                    >
+                      <option value="">{text.reasonPresetPlaceholder}</option>
+                      {reasonOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+                    </select>
+                  </div>
                   <textarea
                     id="tbox-pay-reason"
                     className="tbox-textarea tbox-textarea-reason"
@@ -1524,6 +1614,7 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
                     value={values.reason}
                     maxLength={PAYMENT_FIELDS.reason.maxLength}
                     onChange={(event) => setField('reason', event.target.value)}
+                    onBlur={(event) => rememberPreset('reason', event.target.value)}
                     placeholder={text.placeholderReason}
                     spellCheck={false}
                   />
@@ -1548,9 +1639,15 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
                       value={values.signCashier}
                       maxLength={PAYMENT_FIELDS.signCashier.maxLength}
                       onChange={(event) => setField('signCashier', event.target.value)}
+                      onBlur={(event) => rememberPreset('signCashier', event.target.value)}
+                      list="tbox-pay-sign-cashier-presets"
+                      title={text.presetInputTitle}
                       placeholder={text.placeholderSignature}
                       autoComplete="off"
                     />
+                    <datalist id="tbox-pay-sign-cashier-presets">
+                      {signCashierOptions.map((option) => <option key={option} value={option} />)}
+                    </datalist>
                   </div>
                   <div className="tbox-field">
                     <label className="tbox-label" htmlFor="tbox-pay-sign-general">
@@ -1563,9 +1660,15 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
                       value={values.signGeneralManager}
                       maxLength={PAYMENT_FIELDS.signGeneralManager.maxLength}
                       onChange={(event) => setField('signGeneralManager', event.target.value)}
+                      onBlur={(event) => rememberPreset('signGeneralManager', event.target.value)}
+                      list="tbox-pay-sign-general-presets"
+                      title={text.presetInputTitle}
                       placeholder={text.placeholderSignature}
                       autoComplete="off"
                     />
+                    <datalist id="tbox-pay-sign-general-presets">
+                      {signGeneralManagerOptions.map((option) => <option key={option} value={option} />)}
+                    </datalist>
                   </div>
                   <div className="tbox-field">
                     <label className="tbox-label" htmlFor="tbox-pay-sign-finance">
@@ -1578,9 +1681,15 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
                       value={values.signFinanceManager}
                       maxLength={PAYMENT_FIELDS.signFinanceManager.maxLength}
                       onChange={(event) => setField('signFinanceManager', event.target.value)}
+                      onBlur={(event) => rememberPreset('signFinanceManager', event.target.value)}
+                      list="tbox-pay-sign-finance-presets"
+                      title={text.presetInputTitle}
                       placeholder={text.placeholderSignature}
                       autoComplete="off"
                     />
+                    <datalist id="tbox-pay-sign-finance-presets">
+                      {signFinanceManagerOptions.map((option) => <option key={option} value={option} />)}
+                    </datalist>
                   </div>
                   <div className="tbox-field">
                     <label className="tbox-label" htmlFor="tbox-pay-sign-dept">
@@ -1593,9 +1702,15 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
                       value={values.signDepartmentHead}
                       maxLength={PAYMENT_FIELDS.signDepartmentHead.maxLength}
                       onChange={(event) => setField('signDepartmentHead', event.target.value)}
+                      onBlur={(event) => rememberPreset('signDepartmentHead', event.target.value)}
+                      list="tbox-pay-sign-dept-presets"
+                      title={text.presetInputTitle}
                       placeholder={text.placeholderSignature}
                       autoComplete="off"
                     />
+                    <datalist id="tbox-pay-sign-dept-presets">
+                      {signDepartmentHeadOptions.map((option) => <option key={option} value={option} />)}
+                    </datalist>
                   </div>
                   <div className="tbox-field">
                     <label className="tbox-label" htmlFor="tbox-pay-sign-handler">
@@ -1608,9 +1723,15 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
                       value={values.signHandler}
                       maxLength={PAYMENT_FIELDS.signHandler.maxLength}
                       onChange={(event) => setField('signHandler', event.target.value)}
+                      onBlur={(event) => rememberPreset('signHandler', event.target.value)}
+                      list="tbox-pay-sign-handler-presets"
+                      title={text.presetInputTitle}
                       placeholder={text.placeholderHandler}
                       autoComplete="off"
                     />
+                    <datalist id="tbox-pay-sign-handler-presets">
+                      {signHandlerOptions.map((option) => <option key={option} value={option} />)}
+                    </datalist>
                   </div>
                 </div>
               </div>
@@ -1688,6 +1809,8 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
           text={text}
           baseInfo={baseInfo}
           persist={persistBaseInfo}
+          presetState={presetState}
+          rememberPreset={rememberPreset}
           onClose={closeInfoDialog}
         />
       )}

@@ -8,6 +8,7 @@ import {
   upsertPayer,
 } from './baseInfoStore.js';
 import { PAYMENT_FIELDS } from './paymentTemplate.js';
+import { getPaymentPresetOptions } from './paymentPresetStore.js';
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -38,7 +39,7 @@ function emptyEditor(kind) {
  * - 付款单位 / 收款单位 列表：搜索、新增、编辑、删除、设为默认
  * - 所有写操作统一经 persist(nextInfo)：成功才更新父级 state；失败保留编辑内容并显示可读错误。
  */
-export default function BaseInfoDialog({ text, baseInfo, persist, onClose }) {
+export default function BaseInfoDialog({ text, baseInfo, persist, onClose, presetState = null, rememberPreset = null }) {
   const dialogRef = useRef(null);
   const backdropDownRef = useRef(false);
   const searchInputRef = useRef(null);
@@ -136,6 +137,10 @@ export default function BaseInfoDialog({ text, baseInfo, persist, onClose }) {
 
   function handleSaveDefaults() {
     setDefaultsFeedback(null);
+    if (typeof rememberPreset === 'function') {
+      rememberPreset('department', defaultsDraft.department);
+      rememberPreset('signHandler', defaultsDraft.handler);
+    }
     const next = setBaseDefaults(baseInfo, {
       payerId: defaultsDraft.payerId || '',
       payeeId: defaultsDraft.payeeId || '',
@@ -249,6 +254,9 @@ export default function BaseInfoDialog({ text, baseInfo, persist, onClose }) {
     setEditor(null);
     setEditorError('');
   }
+
+  const defaultDepartmentOptions = getPaymentPresetOptions('department', presetState);
+  const defaultHandlerOptions = getPaymentPresetOptions('signHandler', presetState);
 
   const query = search.trim().toLowerCase();
   const matchesQuery = (values) => !query || values.some((value) => String(value || '').toLowerCase().includes(query));
@@ -538,8 +546,17 @@ export default function BaseInfoDialog({ text, baseInfo, persist, onClose }) {
                       setDefaultsFeedback(null);
                       setDefaultsDraft((prev) => ({ ...prev, department: event.target.value }));
                     }}
+                    onBlur={(event) => {
+                      if (typeof rememberPreset === 'function') rememberPreset('department', event.target.value);
+                    }}
+                    list="tbox-default-department-presets"
+                    title={text.presetInputTitle}
+                    placeholder={text.placeholderDepartment}
                     autoComplete="off"
                   />
+                  <datalist id="tbox-default-department-presets">
+                    {defaultDepartmentOptions.map((option) => <option key={option} value={option} />)}
+                  </datalist>
                 </div>
                 <div className="tbox-field">
                   <label className="tbox-label" htmlFor="tbox-default-handler">{text.infoDefaultHandler}</label>
@@ -553,8 +570,17 @@ export default function BaseInfoDialog({ text, baseInfo, persist, onClose }) {
                       setDefaultsFeedback(null);
                       setDefaultsDraft((prev) => ({ ...prev, handler: event.target.value }));
                     }}
+                    onBlur={(event) => {
+                      if (typeof rememberPreset === 'function') rememberPreset('signHandler', event.target.value);
+                    }}
+                    list="tbox-default-handler-presets"
+                    title={text.presetInputTitle}
+                    placeholder={text.placeholderHandler}
                     autoComplete="off"
                   />
+                  <datalist id="tbox-default-handler-presets">
+                    {defaultHandlerOptions.map((option) => <option key={option} value={option} />)}
+                  </datalist>
                 </div>
               </div>
               <div className="tbox-info-save-row">
