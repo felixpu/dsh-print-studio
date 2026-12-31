@@ -229,7 +229,7 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
       try {
         window.location.hash = newHash;
       } catch {
-        /* ignore */
+        /* 忽略 */
       }
     }
   }, [forceChange, allowedTools, hashTool]);
@@ -249,7 +249,7 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
         try {
           target.focus();
         } catch {
-          /* ignore */
+          /* 忽略 */
         }
       }
     }
@@ -272,7 +272,7 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
       try {
         node.inert = open;
       } catch {
-        /* ignore */
+        /* 忽略 */
       }
       if (open) node.setAttribute('aria-hidden', 'true');
       else node.removeAttribute('aria-hidden');
@@ -288,7 +288,7 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
           try {
             trigger.focus();
           } catch {
-            /* ignore */
+            /* 忽略 */
           }
         }
       }
@@ -333,7 +333,7 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
         try {
           target.focus();
         } catch {
-          /* ignore */
+          /* 忽略 */
         }
       }
     }
@@ -357,7 +357,7 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
       try {
         window.location.hash = hash;
       } catch {
-        /* ignore */
+        /* 忽略 */
       }
     }
   }
@@ -379,7 +379,7 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
       try {
         targetRef.current.focus();
       } catch {
-        /* ignore */
+        /* 忽略 */
       }
     }
   }
@@ -393,7 +393,7 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
       try {
         trigger.focus();
       } catch {
-        /* ignore */
+        /* 忽略 */
       }
     }
   }
@@ -443,7 +443,7 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
     try {
       target.focus();
     } catch {
-      /* ignore */
+      /* 忽略 */
     }
   }
 
@@ -452,7 +452,7 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
     try {
       if (typeof window.__tboxInstall === 'function') window.__tboxInstall();
     } catch {
-      /* ignore */
+      /* 忽略 */
     }
   }
 
@@ -483,7 +483,7 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
     try {
       await clearServiceWorkerCaches();
     } catch {
-      /* ignore */
+      /* 忽略 */
     }
     const logoutUrl = langKey === 'en' ? '/login.html?logout=1&lang=en' : '/login.html?logout=1';
     try {

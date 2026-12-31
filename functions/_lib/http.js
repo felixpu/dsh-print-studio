@@ -11,6 +11,7 @@ const BASE_SECURITY_HEADERS = Object.freeze({
 });
 const HSTS_VALUE = 'max-age=31536000; includeSubDomains';
 
+// 带 HTTP 状态码、机器可读错误码与可选响应头/附加字段的业务错误。
 export class HttpError extends Error {
   constructor(status, code, message, options = {}) {
     super(message);
@@ -22,6 +23,7 @@ export class HttpError extends Error {
   }
 }
 
+// 判断请求是否为 HTTPS：先看 URL 协议，再看 x-forwarded-proto 首项。
 export function isHttpsRequest(request) {
   try {
     if (new URL(request.url).protocol === 'https:') return true;
@@ -32,6 +34,7 @@ export function isHttpsRequest(request) {
   return typeof forwarded === 'string' && forwarded.split(',')[0].trim().toLowerCase() === 'https';
 }
 
+// 返回附加基础安全头的新 Response；HTTPS 请求额外加 HSTS，noStore 为真时加 no-store。
 export function applySecurityHeaders(response, request, { noStore = false } = {}) {
   const headers = new Headers(response.headers);
   for (const [name, value] of Object.entries(BASE_SECURITY_HEADERS)) headers.set(name, value);
@@ -44,6 +47,7 @@ export function applySecurityHeaders(response, request, { noStore = false } = {}
   });
 }
 
+// 构造 JSON 响应：强制 application/json 与 no-store，并附基础安全头。
 export function jsonResponse(status, payload, options = {}) {
   const headers = new Headers(options.headers || {});
   headers.set('Content-Type', JSON_CONTENT_TYPE);
@@ -52,12 +56,14 @@ export function jsonResponse(status, payload, options = {}) {
   return new Response(JSON.stringify(payload), { status, headers });
 }
 
+// 构造统一错误响应 { ok:false, error, message }；options.extra 合并进顶层，options.headers 透传。
 export function errorResponse(status, error, message, options = {}) {
   const payload = { ok: false, error, message };
   if (options.extra && typeof options.extra === 'object') Object.assign(payload, options.extra);
   return jsonResponse(status, payload, { headers: options.headers });
 }
 
+// 构造空响应体的重定向响应，默认 no-store。
 export function redirectResponse(location, status = 302, headers = {}) {
   return new Response(null, {
     status,
@@ -102,7 +108,8 @@ async function readBodyBytes(request, maxBytes) {
   return output;
 }
 
-// 状态写操作：要求 application/json；origin 头存在时必须同源；无 origin 时拒绝跨站 fetch 元数据。
+// 状态写操作的来源校验：origin 头存在时必须同源；无 origin 时拒绝跨站 fetch 元数据。
+// 校验失败抛 HttpError 403 forbidden_origin。
 export function assertSameOrigin(request) {
   const url = new URL(request.url);
   const origin = request.headers.get('origin');
@@ -124,6 +131,7 @@ export function assertSameOrigin(request) {
   }
 }
 
+// 读取 JSON 对象请求体：要求 application/json，限制大小；非法输入分别抛 HttpError 415/413/400。
 export async function readJsonBody(request, { maxBytes = MAX_JSON_BODY_BYTES } = {}) {
   const contentType = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
   if (contentType !== 'application/json') {
@@ -153,6 +161,7 @@ export async function readJsonBody(request, { maxBytes = MAX_JSON_BODY_BYTES } =
   return parsed;
 }
 
+// 解析 Cookie 请求头为对象；同名 cookie 取首个，非法编码值按原样保留。
 export function parseCookies(header) {
   const out = {};
   if (typeof header !== 'string' || header.length === 0) return out;
@@ -172,6 +181,7 @@ export function parseCookies(header) {
   return out;
 }
 
+// 序列化 Set-Cookie 值；默认 HttpOnly、SameSite=Lax、Path=/，secure 按传入值。
 export function serializeCookie(name, value, options = {}) {
   const { maxAge, secure = false, httpOnly = true, sameSite = 'Lax', path = '/' } = options;
   const parts = [`${name}=${value}`];
@@ -185,6 +195,7 @@ export function serializeCookie(name, value, options = {}) {
   return parts.join('; ');
 }
 
+// 取客户端 IP：优先 cf-connecting-ip，其次 x-forwarded-for 首项，均无则 127.0.0.1；截断到 64 字符。
 export function getClientIp(request) {
   const cf = request.headers.get('cf-connecting-ip');
   if (typeof cf === 'string' && cf.trim()) return cf.trim().slice(0, 64);

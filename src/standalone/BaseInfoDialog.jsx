@@ -64,7 +64,7 @@ export default function BaseInfoDialog({ text, baseInfo, persist, onClose, prese
       try {
         dialog.focus();
       } catch {
-        /* ignore */
+        /* 忽略 */
       }
     }
   }, []);
@@ -117,7 +117,7 @@ export default function BaseInfoDialog({ text, baseInfo, persist, onClose, prese
       try {
         dialog.focus();
       } catch {
-        /* ignore */
+        /* 忽略 */
       }
       return;
     }
@@ -131,7 +131,7 @@ export default function BaseInfoDialog({ text, baseInfo, persist, onClose, prese
         try {
           last.focus();
         } catch {
-          /* ignore */
+          /* 忽略 */
         }
       }
     } else if (!inside || active === last || active === dialog) {
@@ -139,7 +139,7 @@ export default function BaseInfoDialog({ text, baseInfo, persist, onClose, prese
       try {
         first.focus();
       } catch {
-        /* ignore */
+        /* 忽略 */
       }
     }
   }
@@ -639,7 +639,7 @@ export default function BaseInfoDialog({ text, baseInfo, persist, onClose, prese
                         try {
                           searchInputRef.current && searchInputRef.current.focus();
                         } catch {
-                          /* ignore */
+                          /* 忽略 */
                         }
                       }}
                       aria-label={text.infoSearchClear}

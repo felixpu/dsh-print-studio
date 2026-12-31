@@ -721,7 +721,7 @@ test('addHistoryRecord：同毫秒 createdAt 平局时本次新增不被裁掉',
     const store = getStoreRecord(mock);
     assert.equal(store.data.size, HISTORY_LIMIT);
     assert.equal(store.data.has(ids.at(-1)), true, '同毫秒时最新一次 add 应保留');
-    // 同毫秒旧记录只按实现顺序裁掉 1 条，其余 29 条仍在（并列时哪条被裁不在契约内）
+    // 同毫秒的较早记录只按实现顺序裁掉 1 条，其余 29 条仍在（并列时哪条被裁不在契约内）
     const keptOldIds = ids.slice(0, -1).filter((id) => store.data.has(id));
     assert.equal(keptOldIds.length, HISTORY_LIMIT - 1);
     const records = await listHistoryRecords();
@@ -957,7 +957,7 @@ test('不同账号 scope 的历史 IndexedDB 完全隔离；清空/删除只影�
       assert.equal((await listHistoryRecords()).length, 1);
       assert.equal((await listHistoryRecords())[0].id, recordB.id);
 
-      // 无 scope 的兼容库（旧静态站 / DSH）独立存在，不受账号库影响
+      // 无 scope 的库（静态站 / DSH）独立存在，不受账号库影响
       cleanupTestScope();
       assert.equal(getHistoryDatabaseName(), DB_NAME);
       assert.deepEqual(await listHistoryRecords(), []);

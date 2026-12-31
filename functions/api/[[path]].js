@@ -55,6 +55,7 @@ import { evaluateRateLimit, LOGIN_WINDOW_MS } from '../_lib/ratelimit.js';
 const USER_AGENT_LIMIT = 255;
 const AUTH_STALE_ATTEMPT_CLEANUP_MS = 24 * 60 * 60 * 1000;
 
+// Pages Functions catch-all 入口：分发到 route，并把 HttpError 转为统一错误响应。
 export async function onRequest(context) {
   try {
     return await route(context);
@@ -70,20 +71,24 @@ export async function onRequest(context) {
   }
 }
 
+// 构造 404 错误。
 function notFound() {
   return new HttpError(404, 'not_found', '接口不存在');
 }
 
+// 构造 405 错误并附 Allow 响应头。
 function methodNotAllowed(allowed) {
   return new HttpError(405, 'method_not_allowed', '请求方法不支持', {
     headers: { Allow: allowed.join(', ') },
   });
 }
 
+// 构造 400 invalid_input 错误。
 function invalidInput(message) {
   return new HttpError(400, 'invalid_input', message);
 }
 
+// 把路径按 / 切段并逐段 decodeURIComponent；非法编码抛 400。
 function splitPath(pathname) {
   return pathname
     .split('/')
@@ -97,6 +102,7 @@ function splitPath(pathname) {
     });
 }
 
+// 按 /api/auth/* 与 /api/admin/* 分发请求到对应处理方法。
 async function route(context) {
   const { request } = context;
   const method = request.method.toUpperCase();
@@ -158,24 +164,28 @@ async function getAuth(context) {
   return auth;
 }
 
+// 要求已登录且角色为管理员，否则抛 401/403。
 async function requireAdminAuth(context) {
   const auth = await getAuth(context);
   if (auth.user.role !== ROLE_ADMIN) throw new HttpError(403, 'forbidden', '需要管理员权限');
   return auth;
 }
 
+// 读取并截断 User-Agent 到 USER_AGENT_LIMIT。
 function userAgentOf(request) {
   return (request.headers.get('user-agent') || '').slice(0, USER_AGENT_LIMIT);
 }
 
 // ---------- /api/auth/* ----------
 
+// GET /api/auth/status：返回 users 表是否为空（是否需要初始化）。
 async function handleStatus(context) {
   const db = await getReadyDb(context.env);
   const row = await db.prepare('SELECT COUNT(*) AS count FROM users').first();
   return jsonResponse(200, { ok: true, setupRequired: Number(row?.count || 0) === 0 });
 }
 
+// POST /api/auth/setup：首次初始化创建管理员并自动登录；已有用户时 409。
 async function handleSetup(context) {
   const { request, env } = context;
   assertSameOrigin(request);
@@ -244,6 +254,7 @@ async function handleSetup(context) {
   );
 }
 
+// POST /api/auth/login：先限流校验，再校验凭证；成功后建会话并清除该用户名的失败记录。
 async function handleLogin(context) {
   const { request, env } = context;
   assertSameOrigin(request);
@@ -374,6 +385,7 @@ async function handleLogin(context) {
   );
 }
 
+// POST /api/auth/logout：删除当前会话并清 Cookie；同批清理过期会话，幂等。
 async function handleLogout(context) {
   const { request, env } = context;
   assertSameOrigin(request);
@@ -409,11 +421,13 @@ async function handleLogout(context) {
   return jsonResponse(200, { ok: true }, { headers: clearHeaders });
 }
 
+// GET /api/auth/me：返回当前登录用户与会话过期时间。
 async function handleMe(context) {
   const auth = await getAuth(context);
   return jsonResponse(200, { ok: true, user: auth.user, expiresAt: auth.expiresAt });
 }
 
+// POST /api/auth/change-password：校验当前密码后更新，保留当前会话、撤销该用户其它会话。
 async function handleChangePassword(context) {
   const { request, env } = context;
   assertSameOrigin(request);
@@ -465,6 +479,7 @@ async function handleChangePassword(context) {
 
 // ---------- /api/admin/* ----------
 
+// GET /api/admin/users：按创建时间升序列出全部用户的对外形状。
 async function handleAdminList(context) {
   await requireAdminAuth(context);
   const db = await getReadyDb(context.env);
@@ -472,6 +487,7 @@ async function handleAdminList(context) {
   return jsonResponse(200, { ok: true, users: (results || []).map(rowToPublicUser) });
 }
 
+// POST /api/admin/users：创建用户（缺省角色 user）；用户名重复返回 409。
 async function handleAdminCreate(context) {
   const { request, env } = context;
   assertSameOrigin(request);
@@ -541,6 +557,7 @@ async function handleAdminCreate(context) {
   return jsonResponse(201, { ok: true, user: rowToPublicUser(userRow) });
 }
 
+// PATCH /api/admin/users/:id：按字段更新用户；重置密码或停用时撤销该用户全部会话。
 async function handleAdminUpdate(context, userId) {
   const { request, env } = context;
   assertSameOrigin(request);
@@ -668,6 +685,7 @@ async function handleAdminUpdate(context, userId) {
   return jsonResponse(200, { ok: true, user: rowToPublicUser(updatedRow) });
 }
 
+// DELETE /api/admin/users/:id：删除用户及其会话，并受自身/最后管理员保护约束。
 async function handleAdminDelete(context, userId) {
   const { request, env } = context;
   assertSameOrigin(request);

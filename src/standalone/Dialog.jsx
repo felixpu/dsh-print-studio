@@ -4,7 +4,7 @@ const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * 打印工具箱通用模态外壳（沿用 App CSS 的 .bps-modal 样式）。
+ * 打印工具箱通用模态外壳（使用 App CSS 的 .bps-modal 样式）。
  * - role 默认 dialog（可传 alertdialog）/ aria-modal / aria-labelledby；
  * - 打开聚焦 initialFocusRef 或对话框本身；
  * - Tab / Shift+Tab 焦点循环；
@@ -34,7 +34,7 @@ export default function Dialog({
       try {
         target.focus();
       } catch {
-        /* ignore */
+        /* 忽略 */
       }
     }
   }, [initialFocusRef]);
@@ -64,7 +64,7 @@ export default function Dialog({
       try {
         dialog.focus();
       } catch {
-        /* ignore */
+        /* 忽略 */
       }
       return;
     }
@@ -78,7 +78,7 @@ export default function Dialog({
         try {
           last.focus();
         } catch {
-          /* ignore */
+          /* 忽略 */
         }
       }
     } else if (!inside || active === last || active === dialog) {
@@ -86,7 +86,7 @@ export default function Dialog({
       try {
         first.focus();
       } catch {
-        /* ignore */
+        /* 忽略 */
       }
     }
   }

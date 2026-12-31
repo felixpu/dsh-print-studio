@@ -58,7 +58,7 @@ export function PasswordChangeForm({ text, lang = 'zh', user, onUserChange, idPr
       if (!mountedRef.current) return;
       const updated = normalizeUser(data && data.user) || { ...user, mustChangePassword: false };
       if (user && user.id && !updated.id) updated.id = user.id;
-      // 改密成功后后端应返回新 profile；前端也明确清除强制改密标记，避免旧字段导致弹窗无法关闭。
+      // 改密成功后后端返回新 profile；前端同时清除强制改密标记，保证弹窗可关闭。
       updated.mustChangePassword = false;
       setCurrentPassword('');
       setNewPassword('');

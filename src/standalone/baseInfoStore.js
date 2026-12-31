@@ -18,7 +18,7 @@ export const BASE_INFO_STORAGE_KEY = 'print-toolbox:payment-request:base-info:v1
 
 /**
  * 读取当前登录账号的数据隔离 scope（由主入口登录校验通过后设置；
- * DSH 插件 / 未登录静态环境 / 测试中不存在时为无 scope，沿用原键）。
+ * DSH 插件 / 未登录静态环境 / 测试中不存在时为无 scope）。
  */
 function readPrintToolboxScope() {
   try {
@@ -50,7 +50,7 @@ export function getScopedStorageKey(baseKey) {
 
 /**
  * 动态生成当前账号的基础资料存储键：
- * - 无 scope：原 BASE_INFO_STORAGE_KEY（兼容旧静态站 / DSH / 测试）；
+ * - 无 scope：BASE_INFO_STORAGE_KEY（DSH 插件 / 未登录静态环境 / 测试）；
  * - 有 scope：`${BASE_INFO_STORAGE_KEY}:${safeScope}`（同一浏览器不同账号互不可见）。
  * 每次 load/save 都重新计算，不固化在模块加载期。
  */

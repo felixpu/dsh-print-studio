@@ -194,7 +194,7 @@ test('formatAmountWithUppercase：规范数字 + 全角括号大写（括号内�
   for (const value of ['111111.56', 0, -1, NaN, Infinity, [], {}, Symbol('x'), 10n]) {
     assert.doesNotThrow(() => formatAmountWithUppercase(value));
   }
-  // 输入框展示/大写提示的原有 API 保持规则不变
+  // 输入框展示/大写提示的 API 行为
   assert.equal(formatAmountDisplay('111111.56'), '111,111.56');
   assert.equal(amountToChineseUppercase('111111.56'), '人民币壹拾壹万壹仟壹佰壹拾壹元伍角陆分');
   assert.equal(formatAmountWithUppercase('111111.56').includes('人民币'), false);

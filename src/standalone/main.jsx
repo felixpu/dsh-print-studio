@@ -8,7 +8,7 @@
  *    - 401 → 立即跳 /login.html?next=<当前站内路径>；清除离线 profile；
  *    - 仅网络异常时，允许使用 12h 内在线校验过的非敏感 profile 离线进入（不刷新校验时间）；
  *    - 5xx/404/403/无效响应等 → fail-closed 显示「登录服务暂不可用」+ 重试，不用缓存绕过。
- * 3. 保留原有 Service Worker 注册、beforeinstallprompt、账号菜单里的「安装到桌面」入口与 ?lang=en 处理。
+ * 3. Service Worker 注册、beforeinstallprompt、账号菜单里的「安装到桌面」入口与 ?lang=en 处理。
  */
 import React from 'react';
 import { createRoot } from 'react-dom/client';
@@ -301,7 +301,7 @@ function notifyInstallAvailability() {
   try {
     window.dispatchEvent(new Event('tbox-install-available'));
   } catch {
-    /* ignore */
+    /* 忽略 */
   }
 }
 
@@ -331,7 +331,7 @@ function handleInstallClick() {
   }
 }
 
-// 只暴露给账号菜单判断/触发安装；不再由 main.jsx 创建任何悬浮按钮或 DOM。
+// 只暴露给账号菜单判断/触发安装，不创建悬浮按钮或 DOM。
 window.__tboxCanInstall = () => Boolean(authenticated && deferredInstallPrompt && !isStandaloneDisplay());
 window.__tboxInstall = handleInstallClick;
 

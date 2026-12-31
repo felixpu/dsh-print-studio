@@ -758,7 +758,7 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
         try {
           URL.revokeObjectURL(item.url);
         } catch {
-          /* ignore */
+          /* 忽略 */
         }
       }
     }
@@ -821,7 +821,7 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
         try {
           page.inert = true;
         } catch {
-          /* ignore */
+          /* 忽略 */
         }
         page.setAttribute('aria-hidden', 'true');
       }
@@ -831,7 +831,7 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
       try {
         page.inert = false;
       } catch {
-        /* ignore */
+        /* 忽略 */
       }
       page.removeAttribute('aria-hidden');
     }
@@ -845,7 +845,7 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
           try {
             trigger.focus();
           } catch {
-            /* ignore */
+            /* 忽略 */
           }
         }
       }
@@ -872,7 +872,7 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
           try {
             trigger.focus();
           } catch {
-            /* ignore */
+            /* 忽略 */
           }
         }
       }
@@ -904,7 +904,7 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
         try {
           trigger.focus();
         } catch {
-          /* ignore */
+          /* 忽略 */
         }
       }
     };
@@ -942,8 +942,8 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
   }, [active, mobileView]);
 
   const previewHtml = useMemo(() => {
-    // 单份保持原单份预览；多份时显示当前份所在的整页（可能包含同页其它份），与打印共用页级版式。
-    // 预览前统一把金额映射为规范格式（千分位 + 固定 2 位小数），不修改表单状态。
+    // 单份显示单份预览；多份时显示当前份所在的整页（可能包含同页其它份），与打印共用页级版式。
+    // 预览前统一把金额映射为规范格式（千分位 + 括号中文大写），不修改表单状态。
     if (forms.length <= 1) {
       return buildPaymentPreviewHtml(toDisplayValues(forms[0] ? forms[0].values : values), { lang: langKey });
     }
@@ -1233,7 +1233,7 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
           try {
             URL.revokeObjectURL(url);
           } catch {
-            /* ignore */
+            /* 忽略 */
           }
         }
       }, 60000);
@@ -1244,7 +1244,7 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
         try {
           URL.revokeObjectURL(url);
         } catch {
-          /* ignore */
+          /* 忽略 */
         }
       }
       throw error;
@@ -1263,7 +1263,7 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
     const totalForms = allValues.length;
     const batch = totalForms > 1;
     const totalPages = Math.max(1, Math.ceil(totalForms / perPage));
-    // 单份走旧单值路径（保持原打印行为）；多份按 perPage 分组分页（每页按实际份数 k 版式）。
+    // 单份走单值路径；多份按 perPage 分组分页（每页按实际份数 k 版式）。
     // 打印前金额已映射为规范数字+括号中文大写（toDisplayValues），模板仍只做纯文本转义。
     const html = batch
       ? buildPaymentPrintHtml(allValues, { lang: langKey, perPage })
@@ -1281,12 +1281,12 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
         try {
           printTab.document.title = batch ? formatText(text.windowTitleMulti, { pages: totalPages }) : text.title;
         } catch {
-          /* ignore */
+          /* 忽略 */
         }
         try {
           printTab.focus();
         } catch {
-          /* ignore */
+          /* 忽略 */
         }
         opened = true;
       } catch {
@@ -1294,14 +1294,14 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
         try {
           if (!printTab.closed) printTab.close();
         } catch {
-          /* ignore */
+          /* 忽略 */
         }
       }
     } else if (printTab) {
       try {
         if (!printTab.closed) printTab.close();
       } catch {
-        /* ignore */
+        /* 忽略 */
       }
     }
 

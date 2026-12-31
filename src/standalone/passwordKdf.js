@@ -12,8 +12,8 @@
  *   )
  *
  * 输出：固定 43 个字符，字符集 [A-Za-z0-9_-]（无 "=" padding）。
- * 服务端只接收该派生 secret（字段名仍为 password / currentPassword / newPassword），
- * 不再对明文跑高迭代 PBKDF2；明文密码与派生 secret 都不会写入日志或任何存储。
+ * 服务端只接收该派生 secret（字段名 password / currentPassword / newPassword），
+ * 不执行 PBKDF2；明文密码与派生 secret 都不会写入日志或任何存储。
  */
 
 export const AUTH_KDF_ALGORITHM = 'PBKDF2-SHA256';

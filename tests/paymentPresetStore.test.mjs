@@ -299,7 +299,7 @@ test('load/save/persist：roundtrip、损坏 JSON 降级、storage 异常安全'
 test('账号 scope 隔离：键随 __PRINT_TOOLBOX_SCOPE__ 动态变化，不同账号读写互不可见；baseInfo 原键不变', () => {
   const storage = createFakeStorage();
 
-  // getScopedStorageKey / getBaseInfoStorageKey 兼容既有行为
+  // getScopedStorageKey / getBaseInfoStorageKey 的键计算规则
   assert.equal(getScopedStorageKey(BASE_INFO_STORAGE_KEY), BASE_KEY);
   assert.equal(getBaseInfoStorageKey(), BASE_KEY);
   assert.equal(BASE_INFO_STORAGE_KEY, BASE_KEY);
@@ -333,7 +333,7 @@ test('账号 scope 隔离：键随 __PRINT_TOOLBOX_SCOPE__ 动态变化，不同
     assert.equal(getScopedStorageKey(PAYMENT_PRESET_STORAGE_KEY), `${PAYMENT_PRESET_STORAGE_KEY}:evil_name`);
   });
 
-  // 无 scope 下原键读写互不干扰
+  // 无 scope 时按基础键读写，互不干扰
   const legacyState = addPaymentPresetValue(createEmptyPaymentPresetState(), 'reason', '旧站理由');
   assert.equal(persistPaymentPresetState(legacyState, storage), true);
   assert.deepEqual(loadPaymentPresetState(storage).recent.reason, ['旧站理由']);

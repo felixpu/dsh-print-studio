@@ -1,3 +1,4 @@
+/** 批量打印插件的 i18n 命名空间与中英文字典（键集一致）。 */
 export const NS = 'batchPrint';
 
 export const zh = {

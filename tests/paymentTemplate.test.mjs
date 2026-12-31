@@ -349,7 +349,7 @@ test('buildPaymentPageHtml：k=1/2/3 页内份数、版式变量、顺序与转�
     'signCashier', 'signGeneralManager', 'signFinanceManager', 'signDepartmentHead', 'signHandler',
   ]);
 
-  // 不传 layout 的 renderPaymentSheetHtml 仍是旧单份结构（无 data-per-page / 变量）
+  // 不传 layout 的 renderPaymentSheetHtml 输出单份结构（无 data-per-page / 变量）
   const legacy = renderPaymentSheetHtml(values[0]);
   assert.ok(legacy.startsWith('<div class="pay-sheet" data-payment-sheet>'));
   assert.ok(!legacy.includes('data-per-page'));
@@ -408,7 +408,7 @@ test('分组页数：perPage=1/2/3 的 N 页与每页实际 k 版式（末页按
   assert.equal(countPages(buildPaymentPrintHtml([one])), 1);
   assert.deepEqual(pageKinds(buildPaymentPrintHtml([one])), [1]);
 
-  // 单值对象旧路径：1 个旧版 .pay-sheet 页面，无 .pay-page，无多页 class
+  // 单值对象：输出 1 个 .pay-sheet 页面，无 .pay-page、无多页 class
   const legacy = buildPaymentPrintHtml(one);
   assert.ok(!legacy.includes('data-payment-page'));
   assert.ok(legacy.includes('<body class="pay-doc">'));
@@ -460,12 +460,12 @@ test('预览按页构建：多份页显示整页（含同页其它份）、无�
   assert.ok(pagePreview.includes('<body class="pay-doc pay-doc-preview">'));
   assert.ok(pagePreview.includes('--pay-sheet-width:179.87mm'));
 
-  // 末页 1 份：即便全局 perPage=2，也按实际 1 份的原版式
+  // 末页 1 份：即便全局 perPage=2，也按实际 1 份的 k1 版式
   const lastPagePreview = buildPaymentPreviewHtml(values.slice(2, 3), { perPage: 2, lang: 'zh' });
   assert.ok(lastPagePreview.includes('class="pay-page pay-page-k1"'));
   assert.equal((lastPagePreview.match(/data-payment-sheet/g) || []).length, 1);
 
-  // 单值对象：保持旧单份预览输出（同一 renderPaymentSheetHtml 输出被直接嵌入）
+  // 单值对象：输出单份预览（同一 renderPaymentSheetHtml 输出被直接嵌入）
   const single = values[0];
   const legacyPreview = buildPaymentPreviewHtml(single, { lang: 'zh' });
   assert.ok(legacyPreview.includes('<body class="pay-doc pay-doc-preview">'));

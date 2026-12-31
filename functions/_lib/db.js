@@ -56,9 +56,12 @@ export const SCHEMA_STATEMENTS = Object.freeze([
 ]);
 
 // 每个 isolate 只执行一次幂等建表（env.DB 绑定对象可能按请求重建，不能按对象身份缓存）。
-// 失败则清掉缓存 promise，下次请求重试。
+// 建表失败则清掉缓存的 promise，下次请求重试。
 let schemaReadyPromise = null;
 
+// 幂等执行建表 batch；同一 isolate 内复用同一个 promise。
+// @param {D1Database} db
+// @returns {Promise<void>}
 export function ensureSchema(db) {
   if (!schemaReadyPromise) {
     schemaReadyPromise = db
@@ -71,17 +74,20 @@ export function ensureSchema(db) {
   return schemaReadyPromise;
 }
 
+// 校验 env.DB 绑定存在；缺失时抛 HttpError 500 server_unconfigured。
 export function requireDb(env) {
   if (!env || !env.DB) throw new HttpError(500, 'server_unconfigured', '服务端尚未配置数据库');
   return env.DB;
 }
 
+// 取数据库绑定并确保表结构已初始化。
 export async function getReadyDb(env) {
   const db = requireDb(env);
   await ensureSchema(db);
   return db;
 }
 
+// 解析 users.tools JSON 列并按角色规范化（非法 JSON 视为空列表）。
 export function parseToolsColumn(raw, role) {
   let parsed = [];
   try {
@@ -92,7 +98,9 @@ export function parseToolsColumn(raw, role) {
   return normalizeToolsForRole(role, parsed);
 }
 
-// 对外 User 形状：绝不包含 password_hash / password_salt / password_iterations。
+// 把 D1 users 行映射为对外 User 形状：绝不包含 password_hash / password_salt / password_iterations。
+// @param {object|null} row
+// @returns {object|null}
 export function rowToPublicUser(row) {
   if (!row) return null;
   const role = row.role === ROLE_ADMIN ? ROLE_ADMIN : ROLE_USER;
@@ -110,6 +118,7 @@ export function rowToPublicUser(row) {
   };
 }
 
+// 从 users 行提取 verifySecret 所需的密码记录。
 export function passwordRecordFromRow(row) {
   return {
     hash: row.password_hash,
@@ -119,6 +128,7 @@ export function passwordRecordFromRow(row) {
   };
 }
 
+// 构造 audit_log 插入语句；entry.details 会被 JSON 序列化，createdAt 缺省取当前时间。
 export function auditStatement(db, entry) {
   return db
     .prepare(
@@ -136,16 +146,18 @@ export function auditStatement(db, entry) {
     );
 }
 
+// 立即写入一条审计日志。
 export async function writeAudit(db, entry) {
   await auditStatement(db, entry).run();
 }
 
+// 统计未停用的管理员数量，用于最后管理员保护。
 export async function countEnabledAdmins(db) {
   const row = await db.prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'admin' AND disabled = 0").first();
   return Number(row?.count || 0);
 }
 
-// D1 的 run()/batch() 结果里变更行数在不同版本字段名略有差异，这里兼容读取。
+// 读取 D1 run()/batch() 结果的变更行数，兼容 meta.changes / meta.rows_written / meta.changed_db 字段。
 export function changesOf(result) {
   const meta = result?.meta || {};
   return Number(meta.changes ?? meta.rows_written ?? meta.changed_db ?? 0);

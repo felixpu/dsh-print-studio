@@ -1,3 +1,7 @@
+/**
+ * 批量打印工作区界面：文件加载队列、排版设置、实时预览、输出（打印 / 下载）与历史记录弹窗；
+ * 接收宿主注入的翻译函数 `t`，缺省回落到内置中文字典。
+ */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
@@ -670,7 +674,7 @@ function Modal({ titleId, initialFocusRef, onClose, size = 'md', children }) {
       try {
         dialog.focus();
       } catch {
-        /* ignore */
+        /* 忽略 */
       }
       return;
     }
@@ -684,7 +688,7 @@ function Modal({ titleId, initialFocusRef, onClose, size = 'md', children }) {
         try {
           last.focus();
         } catch {
-          /* ignore */
+          /* 忽略 */
         }
       }
     } else if (!inside || active === last || active === dialog) {
@@ -692,7 +696,7 @@ function Modal({ titleId, initialFocusRef, onClose, size = 'md', children }) {
       try {
         first.focus();
       } catch {
-        /* ignore */
+        /* 忽略 */
       }
     }
   }
@@ -1219,7 +1223,7 @@ export default function App({ t } = {}) {
       try {
         shell.inert = false;
       } catch {
-        /* ignore */
+        /* 忽略 */
       }
       shell.removeAttribute('aria-hidden');
     }
@@ -1234,7 +1238,7 @@ export default function App({ t } = {}) {
           try {
             trigger.focus();
           } catch {
-            /* ignore */
+            /* 忽略 */
           }
         }
       }
@@ -1345,7 +1349,7 @@ export default function App({ t } = {}) {
     if (!mountedRef.current) return;
     const cache = previewCacheRef.current;
     const retries = previewRetriesRef.current.get(key) || 0;
-    // 引擎的预览 LRU 可能回收旧 object URL；失效后丢弃本地缓存并重新请求一次。
+    // 引擎的预览 LRU 可能回收 object URL；失效后丢弃本地缓存并重新请求一次。
     if (retries < 1 && doc) {
       previewRetriesRef.current.set(key, retries + 1);
       const stale = cache.get(key);
@@ -1733,11 +1737,11 @@ export default function App({ t } = {}) {
       try {
         if (!printTab.closed) printTab.close();
       } catch {
-        /* ignore */
+        /* 忽略 */
       }
     }
 
-    // 新标签页被拦截或打开失败：沿用主流程的 anchor 下载回退，并关闭弹窗展示主状态。
+    // 新标签页被拦截或打开失败：回退为与主流程一致的 anchor 下载，并关闭弹窗展示主状态。
     try {
       triggerBlobDownload(pdf, fileName);
     } catch (error) {
@@ -1810,7 +1814,7 @@ export default function App({ t } = {}) {
         return;
       }
 
-      // 顶层 PDF 标签页由浏览器 PDF 查看器接管，不再在隐藏 iframe 上自动提交打印任务。
+      // 顶层 PDF 标签页由浏览器 PDF 查看器接管，不在隐藏 iframe 上自动提交打印任务。
       if (printTab && !printTab.closed) {
         const url = URL.createObjectURL(blob);
         let opened = false;

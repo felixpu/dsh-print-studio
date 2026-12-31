@@ -1,15 +1,18 @@
-// 全站门禁：公开路径放行；其余路径必须持有有效会话。
+// 全站门禁中间件：公开路径放行；其余路径必须持有有效会话。
 // 未登录：/api/* 返回 401 JSON；页面导航 302 到 /login.html?next=...；静态资源 401（不返回登录 HTML）。
+// 已登录时把 user / session / auth 写入 context.data 供下游复用；所有响应统一附加安全头。
 
 import { applySecurityHeaders, errorResponse, HttpError, redirectResponse } from './_lib/http.js';
 import { getReadyDb } from './_lib/db.js';
 import { authenticateRequest } from './_lib/session.js';
 import { isNavigationPath, isPublicPath, sanitizeNextPath } from './_lib/paths.js';
 
+// 判断路径是否属于 /api 命名空间。
 function isApiPath(pathname) {
   return pathname === '/api' || pathname.startsWith('/api/');
 }
 
+// Pages Functions 中间件入口：先走门禁逻辑，再把 HttpError 转为统一错误响应并附加安全头。
 export async function onRequest(context) {
   const { request } = context;
   let response;
@@ -32,6 +35,7 @@ export async function onRequest(context) {
   return applySecurityHeaders(response, request, { noStore });
 }
 
+// 门禁主逻辑：缺库即 500，公开路径放行，其余要求有效会话；通过后写入 context.data。
 async function handleRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);

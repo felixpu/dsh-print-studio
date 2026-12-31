@@ -1,10 +1,10 @@
 // 基于 Web Crypto 的密码凭证哈希与令牌工具，Node（>=20）与 workerd 通用。
 // 只使用平台标准 crypto.getRandomValues / crypto.subtle，不自行实现密码学算法。
 //
-// KDF v1（客户端预派生）：
+// 客户端预派生（KDF）：
 //   前端：secret = base64url_nopad(PBKDF2-SHA256(UTF8(password), UTF8("print-toolbox:v1:" + username.trim().toLowerCase()), 210000, 32B))
 //   服务端：只接收并校验 43 位 [A-Za-z0-9_-] secret，存 base64(SHA-256(saltBytes || UTF8(secret)))，salt 16B 随机。
-//   服务端不执行 PBKDF2，也不再接收明文密码；旧 PBKDF2 哈希不兼容（新部署无旧用户，无需迁移）。
+//   服务端不执行 PBKDF2，只接受派生 secret；不兼容 PBKDF2 历史哈希格式。
 
 export const AUTH_SECRET_LENGTH = 43;
 export const AUTH_SECRET_PATTERN = /^[A-Za-z0-9_-]{43}$/;
@@ -16,6 +16,7 @@ export const SESSION_TOKEN_BYTES = 32;
 
 const textEncoder = new TextEncoder();
 
+// 判断值是否为 43 位 [A-Za-z0-9_-] 的客户端派生 secret。
 export function isValidAuthSecret(value) {
   return typeof value === 'string' && AUTH_SECRET_PATTERN.test(value);
 }
@@ -37,7 +38,7 @@ export function base64ToBytes(input) {
   return bytes;
 }
 
-// 恒时比较（长度不同直接 false；哈希输出长度固定）。
+// 恒时比较两个等长字节数组（长度不同或非 Uint8Array 直接返回 false）。
 export function timingSafeEqual(a, b) {
   if (!(a instanceof Uint8Array) || !(b instanceof Uint8Array)) return false;
   if (a.length !== b.length) return false;
@@ -51,7 +52,9 @@ export async function sha256Bytes(bytes) {
   return new Uint8Array(digest);
 }
 
-// 服务端快速哈希：SHA-256(saltBytes || UTF8(secret))。输入必须是 43 位合法 secret。
+// 服务端快速哈希：SHA-256(saltBytes || UTF8(secret))，每次生成 16B 随机盐。
+// @param {string} secret 43 位合法 auth secret；不合法抛 TypeError。
+// @returns {Promise<{hash: string, salt: string, iterations: number, algo: string}>}
 export async function hashSecret(secret) {
   if (!isValidAuthSecret(secret)) throw new TypeError('invalid auth secret');
   const salt = crypto.getRandomValues(new Uint8Array(PASSWORD_SALT_BYTES));
@@ -68,7 +71,10 @@ export async function hashSecret(secret) {
   };
 }
 
-// 恒时比较；算法/迭代数/盐长/哈希长/secret 格式任一不符都返回 false（失败关闭）。
+// 以恒时比较校验 secret；算法/迭代数/盐长/哈希长/secret 格式任一不符都返回 false（失败关闭）。
+// @param {string} secret 43 位 auth secret
+// @param {{hash: string, salt: string, iterations: number, algo: string} | null} record
+// @returns {Promise<boolean>}
 export async function verifySecret(secret, record) {
   try {
     if (!isValidAuthSecret(secret) || !record) return false;
@@ -96,17 +102,20 @@ const DUMMY_RECORD = Object.freeze({
   algo: SHA256_SALTED_ALGO,
 });
 
-// 未知用户名也执行一次等价 SHA-256(salt || secret) + 恒时比较，减轻账号枚举的时序差异；结果恒为 false。
+// 未知用户名时执行一次等价的 SHA-256(salt || secret) + 恒时比较，减轻账号枚举的时序差异；结果恒为 false。
+// @param {string} secret
 export async function verifyDummySecret(secret) {
   await verifySecret(secret, DUMMY_RECORD);
   return false;
 }
 
+// 生成 base64url 无 padding 的随机会话 token，默认 32 字节（43 字符）。
 export function generateSessionToken(byteLength = SESSION_TOKEN_BYTES) {
   const bytes = crypto.getRandomValues(new Uint8Array(byteLength));
   return bytesToBase64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
+// 计算字符串或字节数组的 SHA-256，返回小写十六进制。
 export async function sha256Hex(value) {
   const data = typeof value === 'string' ? textEncoder.encode(value) : value;
   const bytes = await sha256Bytes(data);
@@ -115,6 +124,7 @@ export async function sha256Hex(value) {
   return hex;
 }
 
+// 生成带 u_ 前缀的 16 字节随机用户 id。
 export function generateUserId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   let hex = '';

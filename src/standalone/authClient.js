@@ -170,7 +170,7 @@ export function setSessionScope(userOrId) {
     try {
       globalThis.__PRINT_TOOLBOX_SCOPE__ = scope;
     } catch {
-      /* ignore */
+      /* 忽略 */
     }
     return scope;
   }
@@ -185,7 +185,7 @@ export function clearSessionScope() {
     try {
       globalThis.__PRINT_TOOLBOX_SCOPE__ = '';
     } catch {
-      /* ignore */
+      /* 忽略 */
     }
   }
 }
@@ -229,7 +229,7 @@ export function clearCachedAuthProfile() {
     const storage = localStorageOrNull();
     if (storage && typeof storage.removeItem === 'function') storage.removeItem(AUTH_PROFILE_STORAGE_KEY);
   } catch {
-    /* ignore */
+    /* 忽略 */
   }
 }
 
@@ -298,7 +298,7 @@ export async function clearServiceWorkerCaches() {
       await Promise.all(keys.map((key) => globalThis.caches.delete(key).catch(() => false)));
     }
   } catch {
-    /* ignore */
+    /* 忽略 */
   }
   try {
     if (
@@ -314,7 +314,7 @@ export async function clearServiceWorkerCaches() {
       )));
     }
   } catch {
-    /* ignore */
+    /* 忽略 */
   }
 }
 

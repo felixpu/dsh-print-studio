@@ -1,5 +1,5 @@
 /**
- * 付款申请单模板（按「付款申请单.xltx」打印区 A1:G9 还原）。
+ * 付款申请单模板（对应「付款申请单.xltx」打印区 A1:G9）。
  *
  * 模板事实：
  * - 单表、A4 纵向单页；打印区 A1:G9；Excel 缩放 93%，水平居中；
@@ -9,7 +9,7 @@
  * - 宋体；标题 14pt 粗体（93% 后 13.02pt）；正文 11pt（10.23pt）；地址电话 10pt（9.3pt）；
  * - 全表细黑框、无填充、无图片/水印/公式；不还原 Excel 分页预览的「第1页」。
  *
- * 本模块为纯函数（不依赖 DOM / React），可直接被打印稿生成与单元测试复用。
+ * 本模块为纯函数（不依赖 DOM / React），供打印稿生成与单元测试使用。
  */
 
 export const PAYMENT_SHEET_NAME = '付款申请单打印';
@@ -38,8 +38,8 @@ export const PAYMENT_CONTENT_HEIGHT_MM = PAYMENT_FORM_HEIGHT_MM;
 
 /**
  * 每页份数 k = 1 / 2 / 3 的精确版式测算：
- * - k=1：原版式，top=12mm，宽 179.87mm，scale=1，字号 13.02/10.23/9.3pt；
- * - k=2：原尺寸 scale=1，gap=6mm，总块高 2×94.4883+6=194.9766mm，
+ * - k=1：top=12mm，宽 179.87mm，scale=1，字号 13.02/10.23/9.3pt；
+ * - k=2：scale=1，gap=6mm，总块高 2×94.4883+6=194.9766mm，
  *       垂直居中 top=bottom=(297-194.9766)/2=51.0117mm，宽 179.87mm；
  * - k=3：top=bottom=8mm，gap=4mm，可用高度 297-16-2×4=273mm，
  *       scale=273/(3×94.4883)=91/94.4883≈0.9630822；单份高≈91.00mm、宽≈173.2296mm；
@@ -433,7 +433,7 @@ function cellInnerHtml(cell, values, layout) {
  * 渲染单份申请单的表格（单值页面/页内表单共用同一份栅格）。
  * values 中缺失/空值输出为空单元格；所有文字经 escapeHtml 转义。
  * layout 可选：传入 1/2/3 或版式对象时输出带 --pay-* CSS 变量的单份块（供页级构建或缩放单独使用）；
- * 不传 layout 时保持原单份 A4 页面 HTML 与尺寸不变（兼容旧调用/旧测试）。
+ * 不传 layout 时输出单份 A4 页面 HTML 与尺寸。
  */
 export function renderPaymentSheetHtml(rawValues, layout) {
   const values = normalizePaymentValues(rawValues);
@@ -448,7 +448,7 @@ export function renderPaymentSheetHtml(rawValues, layout) {
         const alignClass = cell.align === 'center' ? ' pay-label-center' : ' pay-label-left';
         return `<td class="pay-cell pay-cell-label${alignClass}" colspan="${cell.span}">${cellInnerHtml(cell, values, resolvedLayout)}</td>`;
       }
-      // 所有用户填写内容（含日期、收付款字段与签字栏）统一靠左；标题和标签保持模板原对齐。
+      // 所有用户填写内容（含日期、收付款字段与签字栏）统一靠左；标题与标签按模板对齐。
       const alignClass = ' pay-align-left';
       const isWrap = cell.fit === 'wrap' || cell.fit === 'wrapSmall';
       const smallClass = cell.fit === 'wrapSmall' ? ' pay-field-small' : '';
@@ -1016,7 +1016,7 @@ function toolbarHtmlFor(text, title, hint, enabled) {
 }
 
 /**
- * 兼容单值对象或 values 数组（空数组回落为 1 张空白页，避免生成无效文档）。
+ * 接受单值对象或 values 数组（空数组回落为 1 张空白页，避免生成无效文档）。
  */
 export function normalizePaymentValuesList(rawValuesOrArray) {
   if (Array.isArray(rawValuesOrArray)) {
@@ -1028,7 +1028,7 @@ export function normalizePaymentValuesList(rawValuesOrArray) {
 
 /**
  * 页级构建：把同一页的 1/2/3 份申请单放进一张 A4 `.pay-page`，按该页实际份数 k 应用对应版式
- * （k=1 原版；k=2 原尺寸垂直居中；k=3 缩放到 173.2296×91mm）。
+ * （k=1 标准版；k=2 原尺寸垂直居中；k=3 缩放到 173.2296×91mm）。
  * pageValues 为该页的 values 数组（1..3 份；超过 3 份会抛出可读错误）。
  * options: { layout?: 1|2|3|{perPage}, perPage?: 1|2|3 }；layout.perPage 与实际份数不一致时仍按实际份数排版。
  */
@@ -1048,7 +1048,7 @@ export function buildPaymentPageHtml(pageValues, options = {}) {
 
 /**
  * 生成完整独立的打印稿 HTML（新标签页直接 document.write，或下载为 .html 打开）。
- * - rawValuesOrArray 为单个 values 对象：保持原单份 A4 行为（旧测试/旧调用完全兼容）；
+ * - rawValuesOrArray 为单个 values 对象：输出单份 A4 页面；
  * - rawValuesOrArray 为 values 数组：按 options.perPage（1/2/3，默认 2）分组分页，每页按实际份数 k 应用版式；
  *   总页数 = ceil(份数 / perPage)，每页一个 `.pay-page`，页间强制分页，最后一页不额外分页。
  * options: { lang?: 'zh'|'en', toolbar?: boolean, preview?: boolean, perPage?: 1|2|3 }
@@ -1062,7 +1062,7 @@ export function buildPaymentPrintHtml(rawValuesOrArray, options = {}) {
   const isArray = Array.isArray(rawValuesOrArray);
 
   if (!isArray) {
-    // 旧单值路径：单份 A4 原版式，HTML 结构与 class 保持完全兼容。
+    // 单值路径：单份 A4 标准版式。
     const values = normalizePaymentValues(rawValuesOrArray);
     const bodyClass = preview ? 'pay-doc pay-doc-preview' : 'pay-doc';
     const toolbarHtml = toolbarHtmlFor(text, text.toolbarTitle, text.hint, toolbar);
@@ -1125,7 +1125,7 @@ export function buildPaymentPrintHtml(rawValuesOrArray, options = {}) {
 
 /**
  * 预览用文档：与打印稿同一套 HTML/CSS，只是不显示工具栏/灰底/阴影。
- * 单值对象保持旧单页输出；数组（如当前页 slice）使用页级构建，与打印稿同一页版式。
+ * 单值对象输出单页；数组（如当前页 slice）使用页级构建，与打印稿同一页版式。
  */
 export function buildPaymentPreviewHtml(rawValuesOrArray, options = {}) {
   return buildPaymentPrintHtml(rawValuesOrArray, { ...options, toolbar: false, preview: true });
@@ -1133,7 +1133,7 @@ export function buildPaymentPreviewHtml(rawValuesOrArray, options = {}) {
 
 /**
  * 回退下载文件名：
- * - 单份：付款申请单-YYYY-MM-DD.html（保持原规则）；
+ * - 单份：付款申请单-YYYY-MM-DD.html；
  * - 多份：付款申请单-YYYY-MM-DD-{份数}份-{页数}页.html（页数 = ceil(份数/perPage)）。
  */
 export function paymentPrintFileName(rawValuesOrArray, options = {}) {

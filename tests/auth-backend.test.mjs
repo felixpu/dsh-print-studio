@@ -428,7 +428,7 @@ test('hashSecret/verifySecret：sha256-salted-v1，存 base64(SHA-256(salt||secr
   const wrongSecret = await deriveTestSecret('alice', 'Wrong9Password!');
   assert.equal(await verifySecret(wrongSecret, hashed), false);
 
-  // 篡改/旧 PBKDF2 算法行/非 0 迭代数/截断盐/明文/长度不符必须失败关闭。
+  // 篡改 / 非 SHA-256 算法行 / 非 0 迭代数 / 截断盐 / 明文 / 长度不符必须失败关闭。
   assert.equal(await verifySecret(secret, { ...hashed, algo: 'PBKDF2-SHA256' }), false, '旧 PBKDF2 算法行不得通过');
   assert.equal(await verifySecret(secret, { ...hashed, algo: 'sha256' }), false);
   assert.equal(await verifySecret(secret, { ...hashed, iterations: 25000 }), false);
@@ -1295,7 +1295,7 @@ test('集成：wrangler pages dev + 本地 D1 全流程（AUTH_BACKEND_INTEGRATI
     res = await request('/', { cookie: daveCookie });
     expectStatus(res, 200, '普通用户访问首页');
 
-    /* 6. 首次登录改密：保留当前会话、撤销其它会话、旧密码失效 */
+    /* 6. 首次登录改密：保留当前会话、撤销其它会话、原密码失效 */
     res = await request('/api/auth/login', { method: 'POST', body: { username: 'carol', password: secrets.carolInitial } });
     expectStatus(res, 200, 'carol 登录 #1');
     assert.equal(res.json.user.mustChangePassword, true);

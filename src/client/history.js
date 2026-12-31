@@ -1,7 +1,7 @@
 /**
  * 批量打印插件 · 本地打印历史存储。
  *
- * 对外契约（UI 同时按此实现，签名不要漂移）：
+ * 对外契约（UI 依赖这些签名）：
  * - HISTORY_LIMIT = 30
  * - matchesHistoryQuery(record, query, extraText = '')
  * - addHistoryRecord(input)
@@ -9,7 +9,7 @@
  * - deleteHistoryRecord(id)
  * - clearHistoryRecords()
  *
- * 设计要点：
+ * 关键约定：
  * - 历史只保存在当前浏览器的 IndexedDB（库名 dsh-print-studio-history，version 1，
  *   store `history`，keyPath `id`，另有 `createdAt` 索引），不上传、不写 localStorage。
  * - 记录里直接保存 UI 生成好的拼版 PDF Blob 原样引用，不转 ArrayBuffer、不复制；
@@ -52,7 +52,7 @@ function sanitizeScopeSuffix(raw) {
 
 /**
  * 动态计算历史 IndexedDB 名称：
- * - 无 scope（DSH 插件 / 未登录静态环境 / 测试）：原 DB 名称 dsh-print-studio-history；
+ * - 无 scope（DSH 插件 / 未登录静态环境 / 测试）：DB 名称 dsh-print-studio-history；
  * - 有 scope（登录后的打印工具箱）：`dsh-print-studio-history--<safeScope>`，同浏览器不同账号互不可见。
  * 每次 getDatabase() 打开时重新计算，不在模块加载期固化。
  */
@@ -258,7 +258,7 @@ function buildRecord(input) {
 /* IndexedDB 连接管理                                                  */
 /* ------------------------------------------------------------------ */
 
-/** 按数据库名分别缓存连接：scope 切换后各自使用对应 DB，旧连接保留给原账号。 */
+/** 按数据库名分别缓存连接：scope 切换后各自使用对应 DB，已有连接保留给原账号。 */
 const connections = new Map();
 
 /** 动态读取全局 indexedDB（访问本身也可能在受限环境抛 SecurityError）。 */

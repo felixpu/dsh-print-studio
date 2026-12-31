@@ -9,12 +9,12 @@
  *
  * 额外具名导出是给单元测试使用的纯函数，UI 不需要依赖它们。
  *
- * 设计要点：
+ * 关键约定：
  * - 原件字节只保存在本模块状态表里（WeakMap + id Map），任何库拿到的都是副本：
  *   PDF.js 会转移（detach）传入的 ArrayBuffer，因此预览/解析永远传 `bytes.slice()`。
  * - PDF 预览 worker 源码在构建时通过 esbuild define 注入为
  *   `__PDFJS_WORKER_SOURCE__`，运行期转成 Blob URL 交给 PDF.js，不依赖额外运行时文件或网络。
- * - 输出 PDF 用 pdf-lib 嵌入原始 PDF 页面为 Form XObject（保留矢量），
+ * - 输出 PDF 用 pdf-lib 嵌入原始 PDF 页面为 Form XObject（保持矢量），
  *   页面旋转、CropBox 偏移都在绘制变换里补偿。
  */
 
@@ -383,7 +383,7 @@ export function describePdfError(error, name, action) {
   return engineError(`「${name}」PDF ${action}失败：${errorText(error)}`);
 }
 
-/** 读取 PDF 页数与每页宽高（pt，已含 /Rotate、CropBox 与 UserUnit）。 */
+/** 读取 PDF 页数与每页宽高（pt，已应用 /Rotate、CropBox 与 UserUnit）。 */
 async function readPdfPages(bytes, name) {
   ensurePdfWorker();
   const loadingTask = pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false });
@@ -438,7 +438,7 @@ async function getPdfSession(state) {
       try {
         await loadingTask.destroy();
       } catch {
-        /* ignore */
+        /* 忽略 */
       }
       throw describePdfError(error, state.name, '预览');
     }
@@ -452,7 +452,7 @@ async function getPdfSession(state) {
     try {
       await session.loadingTask.destroy();
     } catch {
-      /* ignore */
+      /* 忽略 */
     }
     if (state.pdfSession === promise) state.pdfSession = null;
     throw engineError(`「${state.name}」已被移除，无法预览`);
@@ -525,7 +525,7 @@ async function previewUrlAlive(url) {
     try {
       if (response.body && typeof response.body.cancel === 'function') await response.body.cancel();
     } catch {
-      /* ignore */
+      /* 忽略 */
     }
     return !!response.ok;
   } catch {
@@ -680,11 +680,11 @@ export async function disposeDocument(doc) {
         try {
           await opened.loadingTask.destroy();
         } catch {
-          /* ignore */
+          /* 忽略 */
         }
       }
     } catch {
-      /* ignore */
+      /* 忽略 */
     }
   }
 }

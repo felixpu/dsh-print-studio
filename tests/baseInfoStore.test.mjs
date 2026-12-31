@@ -992,14 +992,14 @@ test('不同账号 scope 的基础资料读写互不可见，业务数据不互�
     assert.equal(loadBaseInfo(storage).payees[0].name, '收款单位 A');
   });
 
-  // 无 scope（旧静态站 / DSH / 测试）仍是原键，与账号隔离键互不干扰
+  // 无 scope 时（静态站 / DSH / 测试）使用基础键，与账号隔离键互不干扰
   assert.equal(storage.read(KEY), null);
   assert.ok(storage.read(`${KEY}:acct-a`));
   assert.ok(storage.read(`${KEY}:acct-b`));
   saveBaseInfo(infoA, storage);
   assert.ok(storage.read(KEY));
   assert.equal(loadBaseInfo(storage).payees[0].name, '收款单位 A');
-  // 清理原键后，账号键数据仍在
+  // 清理无 scope 键后，账号键数据仍在
   storage.removeItem(KEY);
   assert.equal(loadBaseInfo(storage).payees.length, 0);
   withGlobal('__PRINT_TOOLBOX_SCOPE__', { configurable: true, writable: true, value: 'acct-a' }, () => {
