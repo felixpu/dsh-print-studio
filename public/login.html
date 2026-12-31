@@ -6,43 +6,55 @@
   <title>打印工具箱 · 登录</title>
   <meta name="description" content="打印工具箱登录页：使用本机用户名与密码登录。" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="theme-color" content="#f3f6fb" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f5f6f7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0f141b" media="(prefers-color-scheme: dark)" />
   <meta name="format-detection" content="telephone=no" />
   <link rel="icon" href="./icons/favicon.ico" sizes="any" />
   <style>
     :root {
       color-scheme: light dark;
-      --dsw-alias-bg-base: #f3f6fb;
+      /* 与 public/index.html 保持同一套 tokens（中性纸面 / 单一信任蓝） */
+      --dsw-alias-bg-base: #f5f6f7;
       --dsw-alias-bg-layer-1: #ffffff;
-      --dsw-alias-bg-layer-2: #e9eff7;
-      --dsw-alias-bg-overlay: #e3eaf4;
-      --dsw-alias-border-l1: #e2e8f2;
-      --dsw-alias-border-l2: #c7d3e3;
-      --dsw-alias-brand-primary: #2563eb;
-      --dsw-alias-label-primary: #0f1b2d;
-      --dsw-alias-label-secondary: #51617a;
-      --dsw-alias-state-error-primary: #dc2626;
-      --dsw-alias-state-success-primary: #15803d;
-      --dsw-alias-state-warn-primary: #b45309;
-      --dsw-alias-state-idle-primary: #0284c7;
+      --dsw-alias-bg-layer-2: #eceff2;
+      --dsw-alias-bg-overlay: #e3e7ec;
+      --dsw-alias-border-l1: #d5dbe3;
+      --dsw-alias-border-l2: #a8b2bf;
+      --dsw-alias-brand-primary: #1f5fa8;
+      --dsw-alias-label-primary: #17212b;
+      --dsw-alias-label-secondary: #4b5867;
+      --dsw-alias-state-error-primary: #b42318;
+      --dsw-alias-state-success-primary: #1f7a4d;
+      --dsw-alias-state-warn-primary: #9a5b00;
+      --dsw-alias-state-idle-primary: #1f5fa8;
+      --dsw-specific-sidebar-fill: #edf0f3;
+      --dsw-alias-control-border: #64748b;
+      --dsw-alias-focus-ring: #1f5fa8;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --shadow-paper: 0 1px 3px rgba(15, 23, 42, 0.12);
+      --shadow-modal: 0 24px 60px -24px rgba(15, 23, 42, 0.35);
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
-        --dsw-alias-bg-base: #0b1220;
-        --dsw-alias-bg-layer-1: #121b2d;
-        --dsw-alias-bg-layer-2: #1a2538;
-        --dsw-alias-bg-overlay: #202e47;
-        --dsw-alias-border-l1: rgba(148, 163, 184, 0.16);
-        --dsw-alias-border-l2: rgba(148, 163, 184, 0.3);
-        --dsw-alias-brand-primary: #6ea8ff;
-        --dsw-alias-label-primary: #e7eefb;
-        --dsw-alias-label-secondary: #9db0cc;
-        --dsw-alias-state-error-primary: #f87171;
-        --dsw-alias-state-success-primary: #4ade80;
-        --dsw-alias-state-warn-primary: #fbbf24;
-        --dsw-alias-state-idle-primary: #38bdf8;
+        --dsw-alias-bg-base: #0f141b;
+        --dsw-alias-bg-layer-1: #161c25;
+        --dsw-alias-bg-layer-2: #1e2631;
+        --dsw-alias-bg-overlay: #283240;
+        --dsw-alias-border-l1: #313b49;
+        --dsw-alias-border-l2: #4b5869;
+        --dsw-alias-brand-primary: #7aaef0;
+        --dsw-alias-label-primary: #e8edf3;
+        --dsw-alias-label-secondary: #a7b4c2;
+        --dsw-alias-state-error-primary: #f97066;
+        --dsw-alias-state-success-primary: #3ccf91;
+        --dsw-alias-state-warn-primary: #f5b74a;
+        --dsw-alias-state-idle-primary: #5bb8e0;
+        --dsw-specific-sidebar-fill: #121820;
+        --dsw-alias-control-border: #68788b;
+        --dsw-alias-focus-ring: #7aaef0;
       }
     }
 
@@ -60,10 +72,7 @@
     }
 
     body {
-      background:
-        radial-gradient(760px 420px at 100% -10%, color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent), transparent 68%),
-        radial-gradient(620px 360px at -8% 0%, color-mix(in srgb, var(--dsw-alias-state-idle-primary) 9%, transparent), transparent 70%),
-        var(--dsw-alias-bg-base);
+      background: var(--dsw-alias-bg-base);
       color: var(--dsw-alias-label-primary);
       font-family:
         -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
@@ -87,14 +96,12 @@
     }
 
     .login-card {
-      width: min(100%, 430px);
-      padding: 28px 28px 22px;
-      border-radius: 20px;
+      width: min(100%, 420px);
+      padding: 26px 26px 22px;
+      border-radius: 12px;
       border: 1px solid var(--dsw-alias-border-l1);
       background: var(--dsw-alias-bg-layer-1);
-      box-shadow:
-        0 1px 0 color-mix(in srgb, var(--dsw-alias-border-l1) 60%, transparent),
-        0 30px 70px -40px color-mix(in srgb, var(--dsw-alias-label-primary) 48%, transparent);
+      box-shadow: var(--shadow-modal, 0 24px 60px -24px rgba(15, 23, 42, 0.35));
     }
 
     .login-brand {
@@ -106,47 +113,48 @@
 
     .login-mark {
       flex: none;
-      width: 46px;
-      height: 46px;
-      border-radius: 14px;
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
       display: grid;
       place-items: center;
       color: var(--dsw-alias-brand-primary);
-      background: linear-gradient(150deg, color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, var(--dsw-alias-bg-layer-1)), color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, var(--dsw-alias-bg-layer-1)));
-      border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 28%, var(--dsw-alias-border-l1));
+      background: var(--dsw-alias-bg-layer-1);
+      border: 1px solid var(--dsw-alias-border-l1);
     }
 
     .login-eyebrow {
       margin: 0;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.08em;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      line-height: 1.4;
       color: var(--dsw-alias-label-secondary);
     }
 
     .login-title {
-      margin: 2px 0 0;
-      font-size: 22px;
-      font-weight: 720;
+      margin: 3px 0 0;
+      font-size: 24px;
+      font-weight: 600;
       line-height: 1.25;
-      letter-spacing: 0.01em;
+      letter-spacing: 0;
       color: var(--dsw-alias-label-primary);
     }
 
     .login-sub {
-      margin: 5px 0 0;
-      font-size: 12.5px;
-      line-height: 1.55;
+      margin: 6px 0 0;
+      font-size: 13px;
+      line-height: 1.5;
       color: var(--dsw-alias-label-secondary);
     }
 
     .login-hint {
       margin: 0 0 14px;
       padding: 9px 11px;
-      border-radius: 10px;
-      border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 24%, var(--dsw-alias-border-l1));
-      background: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, var(--dsw-alias-bg-layer-1));
-      font-size: 11.5px;
+      border-radius: 6px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      background: var(--dsw-alias-bg-base);
+      font-size: 12.5px;
       line-height: 1.55;
       color: var(--dsw-alias-label-secondary);
     }
@@ -154,36 +162,38 @@
     .login-notice {
       margin: 0 0 14px;
       padding: 9px 11px;
-      border-radius: 10px;
-      border: 1px solid color-mix(in srgb, var(--dsw-alias-state-success-primary) 34%, var(--dsw-alias-border-l1));
-      background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 9%, var(--dsw-alias-bg-layer-1));
+      border-radius: 6px;
+      border: 1px solid color-mix(in srgb, var(--dsw-alias-state-success-primary) 38%, var(--dsw-alias-border-l1));
+      border-left: 3px solid var(--dsw-alias-state-success-primary);
+      background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 5%, var(--dsw-alias-bg-layer-1));
       color: var(--dsw-alias-label-primary);
-      font-size: 12px;
+      font-size: 12.5px;
       line-height: 1.55;
     }
 
     .login-alert {
       margin: 0 0 14px;
-      padding: 10px 12px;
-      border-radius: 11px;
-      border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, var(--dsw-alias-border-l1));
-      background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, var(--dsw-alias-bg-layer-1));
+      padding: 9px 11px;
+      border-radius: 6px;
+      border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 40%, var(--dsw-alias-border-l1));
+      border-left: 3px solid var(--dsw-alias-state-error-primary);
+      background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 5%, var(--dsw-alias-bg-layer-1));
       color: var(--dsw-alias-label-primary);
-      font-size: 12px;
+      font-size: 12.5px;
       line-height: 1.55;
     }
 
     .login-alert strong {
       display: block;
-      font-size: 13px;
-      font-weight: 680;
+      font-size: 13.5px;
+      font-weight: 600;
       margin-bottom: 2px;
     }
 
     .login-alert-detail {
       margin: 0 0 9px;
       color: var(--dsw-alias-label-secondary);
-      font-size: 11.5px;
+      font-size: 12px;
       line-height: 1.55;
     }
 
@@ -194,7 +204,7 @@
       gap: 9px;
       padding: 20px 0 14px;
       color: var(--dsw-alias-label-secondary);
-      font-size: 12.5px;
+      font-size: 13px;
     }
 
     .login-spinner {
@@ -219,44 +229,57 @@
 
     .login-label {
       display: block;
-      margin-bottom: 5px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--dsw-alias-label-secondary);
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--dsw-alias-label-primary);
     }
 
     .login-optional {
-      font-size: 10.5px;
-      font-weight: 450;
+      font-size: 12px;
+      font-weight: 400;
       color: var(--dsw-alias-label-secondary);
-      opacity: 0.85;
     }
 
     .login-input {
       width: 100%;
-      height: 42px;
+      height: 44px;
       padding: 0 12px;
-      border-radius: 10px;
-      border: 1px solid var(--dsw-alias-border-l1);
-      background: var(--dsw-alias-bg-base);
+      border-radius: 6px;
+      border: 1px solid var(--dsw-alias-control-border, #64748b);
+      background: var(--dsw-alias-bg-layer-1);
       color: var(--dsw-alias-label-primary);
       font: inherit;
       font-size: 16px;
       line-height: 1.4;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
     }
 
     .login-input::placeholder {
       color: var(--dsw-alias-label-secondary);
-      opacity: 0.62;
+      opacity: 1;
     }
 
     .login-input:hover:not(:disabled) { border-color: var(--dsw-alias-border-l2); }
 
     .login-input:focus {
+      outline: 2px solid var(--dsw-alias-focus-ring, #1f5fa8);
+      outline-offset: 1px;
       border-color: var(--dsw-alias-brand-primary);
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent);
-      outline: none;
+      box-shadow: none;
+    }
+
+    /* 错误态：加粗边框（不只靠颜色）+ 标签同步变色；错误文案由页面现有 .login-alert 呈现 */
+    .login-input[aria-invalid="true"],
+    .login-input:user-invalid {
+      border-color: var(--dsw-alias-state-error-primary, #b42318);
+      border-width: 2px;
+      padding-left: 11px;
+      padding-right: 11px;
+    }
+
+    .login-label:has(+ .login-input[aria-invalid="true"]) {
+      color: var(--dsw-alias-state-error-primary, #b42318);
     }
 
     .login-input:disabled {
@@ -266,31 +289,38 @@
 
     .login-field-hint {
       display: block;
-      margin-top: 4px;
-      font-size: 10.5px;
+      margin-top: 5px;
+      font-size: 12px;
       line-height: 1.5;
       color: var(--dsw-alias-label-secondary);
     }
 
     .login-btn {
       width: 100%;
-      min-height: 42px;
+      min-height: 44px;
       margin-top: 4px;
       padding: 0 16px;
-      border-radius: 10px;
+      border-radius: 6px;
       border: 1px solid var(--dsw-alias-brand-primary);
       background: var(--dsw-alias-brand-primary);
       color: var(--dsw-alias-bg-base);
       font: inherit;
-      font-size: 13.5px;
-      font-weight: 650;
+      font-size: 14px;
+      font-weight: 600;
       line-height: 1;
       cursor: pointer;
-      transition: filter 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+      box-shadow: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
     }
 
-    .login-btn:hover:not(:disabled) { filter: brightness(1.05); }
-    .login-btn:active:not(:disabled) { transform: translateY(1px); }
+    .login-btn:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--dsw-alias-brand-primary) 86%, var(--dsw-alias-label-primary));
+      border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 86%, var(--dsw-alias-label-primary));
+    }
+    .login-btn:active:not(:disabled) {
+      background: color-mix(in srgb, var(--dsw-alias-brand-primary) 78%, var(--dsw-alias-label-primary));
+      border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 78%, var(--dsw-alias-label-primary));
+    }
 
     .login-btn:disabled {
       opacity: 0.56;
@@ -302,40 +332,40 @@
       min-height: 34px;
       margin-top: 0;
       padding: 0 14px;
-      border-color: var(--dsw-alias-border-l1);
+      border-color: var(--dsw-alias-control-border, #64748b);
       background: var(--dsw-alias-bg-layer-1);
       color: var(--dsw-alias-label-primary);
-      font-size: 12.5px;
+      font-size: 13px;
+      font-weight: 600;
     }
 
     .login-btn-secondary:hover:not(:disabled) {
       border-color: var(--dsw-alias-border-l2);
-      background: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, var(--dsw-alias-bg-layer-1));
-      filter: none;
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-primary);
     }
 
     .login-btn:focus-visible,
     .login-retry:focus-visible {
-      outline: 2px solid var(--dsw-alias-brand-primary);
+      outline: 2px solid var(--dsw-alias-focus-ring, #1f5fa8);
       outline-offset: 2px;
     }
 
     .login-foot {
       margin: 16px 0 0;
       padding-top: 12px;
-      border-top: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 72%, transparent);
-      font-size: 10.5px;
-      line-height: 1.6;
+      border-top: 1px solid var(--dsw-alias-border-l1);
+      font-size: 12px;
+      line-height: 1.55;
       color: var(--dsw-alias-label-secondary);
+      text-wrap: pretty;
     }
 
     @keyframes login-spin { to { transform: rotate(360deg); } }
 
     @media (max-width: 480px) {
       .login-shell { padding: 14px 12px; align-items: flex-start; padding-top: max(24px, env(safe-area-inset-top)); }
-      .login-card { padding: 22px 18px 18px; border-radius: 16px; }
-      .login-mark { width: 40px; height: 40px; border-radius: 12px; }
-      .login-title { font-size: 20px; }
+      .login-card { padding: 22px 18px 18px; border-radius: 12px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -473,7 +503,7 @@
         </form>
       </div>
 
-      <p class="login-foot" data-i18n="footNote">业务数据（打印历史、付款基础资料）只保存在本机浏览器，不会上传。</p>
+      <p class="login-foot" data-i18n="footNote">业务数据仅保存在本机浏览器，不会上传。</p>
     </section>
   </main>
 
@@ -504,7 +534,7 @@
           setupSubmitting: '正在创建…',
           loginSubmit: '登录',
           loginSubmitting: '正在登录…',
-          footNote: '业务数据（打印历史、付款基础资料）只保存在本机浏览器，不会上传。',
+          footNote: '业务数据仅保存在本机浏览器，不会上传。',
           usernameInvalid: '用户名需为 3–32 位字母、数字、点、下划线或连字符。',
           passwordInvalid: '密码至少 10 位，且需同时包含字母和数字。',
           passwordMismatch: '两次输入的密码不一致。',
@@ -541,7 +571,7 @@
           setupSubmitting: 'Creating…',
           loginSubmit: 'Sign in',
           loginSubmitting: 'Signing in…',
-          footNote: 'Business data (print history, payment base info) stays only in this browser and is never uploaded.',
+          footNote: 'Business data stays in this browser and is never uploaded.',
           usernameInvalid: 'Username must be 3–32 letters, digits, dots, underscores or hyphens.',
           passwordInvalid: 'Password must be at least 10 characters and include letters and digits.',
           passwordMismatch: 'The two passwords do not match.',

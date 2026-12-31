@@ -4,11 +4,11 @@
  * 启动顺序：
  * 1. 先显示「正在验证登录…」占位，不渲染任何工具；
  * 2. GET /api/auth/me（同源 cookie）：
- *    - 200 → 设置账号隔离 scope、缓存非敏感 profile、渲染 Toolbox；之后才注册 SW / 安装按钮；
+ *    - 200 → 设置账号隔离 scope、缓存非敏感 profile、渲染 Toolbox；之后才注册 SW / 安装入口；
  *    - 401 → 立即跳 /login.html?next=<当前站内路径>；清除离线 profile；
  *    - 仅网络异常时，允许使用 12h 内在线校验过的非敏感 profile 离线进入（不刷新校验时间）；
  *    - 5xx/404/403/无效响应等 → fail-closed 显示「登录服务暂不可用」+ 重试，不用缓存绕过。
- * 3. 保留原有 Service Worker 注册、beforeinstallprompt、安装到桌面按钮与 ?lang=en 处理。
+ * 3. 保留原有 Service Worker 注册、beforeinstallprompt、账号菜单里的「安装到桌面」入口与 ?lang=en 处理。
  */
 import React from 'react';
 import { createRoot } from 'react-dom/client';
@@ -27,20 +27,6 @@ import {
 } from './authClient.js';
 
 const LANG = resolveLang();
-
-const SHELL_TEXT = {
-  zh: {
-    install: '安装到桌面',
-    installAria: '安装到桌面（作为独立应用）',
-    installTitle: '把打印工具箱安装到桌面，像应用一样打开',
-  },
-  en: {
-    install: 'Install app',
-    installAria: 'Install app on this device',
-    installTitle: 'Install Print Toolbox to open it like an app',
-  },
-};
-const SHELL = SHELL_TEXT[LANG] || SHELL_TEXT.zh;
 
 const BOOT_TEXT = {
   zh: {
@@ -304,88 +290,68 @@ function registerServiceWorker() {
   }
 }
 
-/* --------------------------- PWA 安装提示按钮 --------------------------- */
+/* --------------------------- PWA 安装入口 --------------------------- */
 
 let authenticated = false;
 let pwaEnabled = false;
 let deferredInstallPrompt = null;
-let installButton = null;
 
-function hideInstallButton() {
-  if (installButton) installButton.hidden = true;
-}
-
-function removeInstallButton() {
-  if (installButton && installButton.parentNode) installButton.parentNode.removeChild(installButton);
-  installButton = null;
+function notifyInstallAvailability() {
+  if (!authenticated) return;
+  try {
+    window.dispatchEvent(new Event('tbox-install-available'));
+  } catch {
+    /* ignore */
+  }
 }
 
 function handleInstallClick() {
   const promptEvent = deferredInstallPrompt;
-  deferredInstallPrompt = null;
-  // 用户做出选择后先隐藏按钮；若被接受则移除，若取消则等待浏览器下次 beforeinstallprompt 再出现。
-  hideInstallButton();
   if (!promptEvent) return;
+  deferredInstallPrompt = null;
   try {
     promptEvent.prompt();
     const choice = promptEvent.userChoice;
     if (choice && typeof choice.then === 'function') {
       choice
-        .then((result) => {
-          if (result && result.outcome === 'accepted') removeInstallButton();
+        .then(() => {
+          deferredInstallPrompt = null;
+          notifyInstallAvailability();
         })
-        .catch(() => {});
+        .catch(() => {
+          deferredInstallPrompt = null;
+          notifyInstallAvailability();
+        });
+    } else {
+      notifyInstallAvailability();
     }
   } catch (error) {
     console.warn('[dsh-print-studio] 安装提示调用失败：', error);
+    notifyInstallAvailability();
   }
 }
 
-function showInstallButton() {
-  if (!authenticated) return;
-  if (isStandaloneDisplay()) return;
-  if (!installButton) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'bps-install-btn';
-    button.hidden = true;
-    button.setAttribute('aria-label', SHELL.installAria);
-    button.title = SHELL.installTitle;
-
-    const icon = document.createElement('span');
-    icon.className = 'bps-install-icon';
-    icon.setAttribute('aria-hidden', 'true');
-    icon.innerHTML =
-      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="m7.5 10 4.5 4.5L16.5 10"/><path d="M4.5 16.5v2.2A1.8 1.8 0 0 0 6.3 20.5h11.4a1.8 1.8 0 0 0 1.8-1.8v-2.2"/></svg>';
-
-    const label = document.createElement('span');
-    label.textContent = SHELL.install;
-
-    button.append(icon, label);
-    button.addEventListener('click', handleInstallClick);
-    document.body.appendChild(button);
-    installButton = button;
-  }
-  installButton.hidden = false;
-}
+// 只暴露给账号菜单判断/触发安装；不再由 main.jsx 创建任何悬浮按钮或 DOM。
+window.__tboxCanInstall = () => Boolean(authenticated && deferredInstallPrompt && !isStandaloneDisplay());
+window.__tboxInstall = handleInstallClick;
 
 window.addEventListener('beforeinstallprompt', (event) => {
-  // 拦截 Chrome / Edge 默认的地址栏安装横幅，改用页面右下角的小按钮；认证通过前不显示。
+  // 拦截浏览器默认安装横幅；认证通过前不显示入口，认证后由账号菜单判断是否显示。
   event.preventDefault();
   deferredInstallPrompt = event;
-  if (authenticated && !isStandaloneDisplay()) showInstallButton();
+  if (authenticated && !isStandaloneDisplay()) notifyInstallAvailability();
 });
 
 window.addEventListener('appinstalled', () => {
   deferredInstallPrompt = null;
-  removeInstallButton();
+  notifyInstallAvailability();
 });
 
-/** 登录校验通过后才注册 SW 并启用安装按钮。 */
+/** 登录校验通过后才注册 SW 并通知账号菜单刷新安装入口。 */
 function enablePwaFeatures() {
   authenticated = true;
   if (pwaEnabled) return;
   pwaEnabled = true;
   registerServiceWorker();
-  if (deferredInstallPrompt && !isStandaloneDisplay()) showInstallButton();
+  if (deferredInstallPrompt && !isStandaloneDisplay()) notifyInstallAvailability();
 }

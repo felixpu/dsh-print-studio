@@ -5,7 +5,7 @@ const FOCUSABLE_SELECTOR =
 
 /**
  * 打印工具箱通用模态外壳（沿用 App CSS 的 .bps-modal 样式）。
- * - role=dialog / aria-modal / aria-labelledby；
+ * - role 默认 dialog（可传 alertdialog）/ aria-modal / aria-labelledby；
  * - 打开聚焦 initialFocusRef 或对话框本身；
  * - Tab / Shift+Tab 焦点循环；
  * - closable=false 时屏蔽 Escape 与遮罩关闭（强制改密用）。
@@ -19,6 +19,7 @@ export default function Dialog({
   initialFocusRef,
   sizeClass = '',
   backdropClass = '',
+  role = 'dialog',
   children,
 }) {
   const dialogRef = useRef(null);
@@ -100,7 +101,7 @@ export default function Dialog({
       <div
         ref={dialogRef}
         className={`bps-modal ${sizeClass}`.trim()}
-        role="dialog"
+        role={role}
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={describedBy}

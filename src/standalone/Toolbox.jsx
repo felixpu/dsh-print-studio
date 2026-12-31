@@ -32,6 +32,10 @@ const SHELL_TEXT = {
     },
     panelLayout: '自由排版打印工具',
     panelPayment: '付款申请单工具',
+    accountMenuAria: '账号菜单',
+    accountSettings: '账号设置',
+    installApp: '安装到桌面',
+    installAppTitle: '把打印工具箱安装到桌面，像应用一样打开',
   },
   en: {
     brand: 'Print Toolbox',
@@ -48,6 +52,10 @@ const SHELL_TEXT = {
     },
     panelLayout: 'Free layout print tool',
     panelPayment: 'Payment request tool',
+    accountMenuAria: 'Account menu',
+    accountSettings: 'Account settings',
+    installApp: 'Install app',
+    installAppTitle: 'Install Print Toolbox to open it like an app',
   },
 };
 
@@ -119,6 +127,24 @@ function LogoutIcon() {
   );
 }
 
+function InstallIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M12 3.5v10.5" />
+      <path d="m7.8 10 4.2 4.2 4.2-4.2" />
+      <path d="M5 19.5h14" />
+    </svg>
+  );
+}
+
+function ChevronDownIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="m6 9.5 6 6 6-6" />
+    </svg>
+  );
+}
+
 function LockIcon() {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
@@ -144,13 +170,16 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
   const [user, setUser] = useState(() => normalizeUser(initialUser) || initialUser || null);
   const [hashTool, setHashTool] = useState(resolveToolFromHash);
   const [accountView, setAccountView] = useState(null);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [canInstall, setCanInstall] = useState(false);
 
   const topbarRef = useRef(null);
   const mainRef = useRef(null);
   const layoutTabRef = useRef(null);
   const paymentTabRef = useRef(null);
   const accountBtnRef = useRef(null);
-  const adminBtnRef = useRef(null);
+  const accountMenuRef = useRef(null);
+  const accountMenuInitialFocusRef = useRef('first');
   const lastAccountTriggerRef = useRef(null);
   const wasAccountOpenRef = useRef(false);
   const loggingOutRef = useRef(false);
@@ -173,6 +202,20 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  // 安装入口由 main.jsx 的 beforeinstallprompt / appinstalled 通知刷新；无 prompt 时菜单不渲染安装项。
+  useEffect(() => {
+    const sync = () => {
+      try {
+        setCanInstall(typeof window.__tboxCanInstall === 'function' && Boolean(window.__tboxCanInstall()));
+      } catch {
+        setCanInstall(false);
+      }
+    };
+    sync();
+    window.addEventListener('tbox-install-available', sync);
+    return () => window.removeEventListener('tbox-install-available', sync);
+  }, []);
+
   // 当 hash 指向当前账号未授权的工具时，自动切到第一个允许的工具（不刷新）。
   useEffect(() => {
     if (forceChange || allowedTools.length === 0) return;
@@ -192,7 +235,10 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
   }, [forceChange, allowedTools, hashTool]);
 
   useEffect(() => {
-    if (forceChange) setAccountView(null);
+    if (forceChange) {
+      setAccountView(null);
+      setAccountMenuOpen(false);
+    }
   }, [forceChange]);
 
   const prevForceChangeRef = useRef(forceChange);
@@ -249,6 +295,50 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
     }
   }, [accountView, forceChange]);
 
+  // 账号菜单：点击外部 / Escape 关闭并回焦账号触发按钮；Tab 离开时关闭。
+  useEffect(() => {
+    if (!accountMenuOpen) return undefined;
+    const handleDocumentMouseDown = (event) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(event.target)) {
+        setAccountMenuOpen(false);
+        focusAccountTrigger();
+      }
+    };
+    const handleDocumentKeyDown = (event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setAccountMenuOpen(false);
+      focusAccountTrigger();
+    };
+    document.addEventListener('mousedown', handleDocumentMouseDown);
+    document.addEventListener('keydown', handleDocumentKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleDocumentMouseDown);
+      document.removeEventListener('keydown', handleDocumentKeyDown);
+    };
+  }, [accountMenuOpen]);
+
+  // 账号菜单打开后聚焦首个菜单项（ArrowUp 打开时聚焦最后一项）。
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    const menu = accountMenuRef.current && accountMenuRef.current.querySelector('#tbox-account-menu');
+    if (!menu) return;
+    const items = Array.from(menu.querySelectorAll('[role="menuitem"]')).filter((item) => !item.disabled);
+    if (items.length === 0) return;
+    const target = accountMenuInitialFocusRef.current === 'last' ? items[items.length - 1] : items[0];
+    if (target && typeof target.focus === 'function') {
+      try {
+        target.focus({ preventScroll: true });
+      } catch {
+        try {
+          target.focus();
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+  }, [accountMenuOpen]);
+
   function handleUserChange(updated) {
     const next = normalizeUser(updated);
     if (!next) return;
@@ -294,10 +384,83 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
     }
   }
 
+  function focusAccountTrigger() {
+    const trigger = accountBtnRef.current;
+    if (!trigger || typeof trigger.focus !== 'function') return;
+    try {
+      trigger.focus({ preventScroll: true });
+    } catch {
+      try {
+        trigger.focus();
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
+  function toggleAccountMenu() {
+    if (accountMenuOpen) {
+      setAccountMenuOpen(false);
+      return;
+    }
+    accountMenuInitialFocusRef.current = 'first';
+    setAccountMenuOpen(true);
+  }
+
+  function handleAccountTriggerKeyDown(event) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      accountMenuInitialFocusRef.current = event.key === 'ArrowUp' ? 'last' : 'first';
+      setAccountMenuOpen(true);
+      return;
+    }
+    if (event.key === 'Escape' && accountMenuOpen) {
+      event.preventDefault();
+      setAccountMenuOpen(false);
+    }
+  }
+
+  function handleAccountMenuKeyDown(event) {
+    if (event.key === 'Tab') {
+      setAccountMenuOpen(false);
+      return;
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    const menu = accountMenuRef.current && accountMenuRef.current.querySelector('#tbox-account-menu');
+    if (!menu) return;
+    const items = Array.from(menu.querySelectorAll('[role="menuitem"]')).filter((item) => !item.disabled);
+    if (items.length === 0) return;
+    event.preventDefault();
+    const current = items.indexOf(document.activeElement);
+    let next;
+    if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = items.length - 1;
+    else if (current < 0) next = event.key === 'ArrowDown' ? 0 : items.length - 1;
+    else if (event.key === 'ArrowDown') next = (current + 1) % items.length;
+    else next = (current - 1 + items.length) % items.length;
+    const target = items[next];
+    if (!target || typeof target.focus !== 'function') return;
+    try {
+      target.focus();
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function handleInstallClick() {
+    setAccountMenuOpen(false);
+    try {
+      if (typeof window.__tboxInstall === 'function') window.__tboxInstall();
+    } catch {
+      /* ignore */
+    }
+  }
+
   function openAccount(view) {
     if (forceChange) return;
     if (view === 'admin' && !isAdmin) return;
-    lastAccountTriggerRef.current = view === 'admin' ? adminBtnRef.current : accountBtnRef.current;
+    setAccountMenuOpen(false);
+    lastAccountTriggerRef.current = accountBtnRef.current;
     wasAccountOpenRef.current = true;
     setAccountView(view === 'admin' ? 'admin' : 'account');
   }
@@ -308,6 +471,7 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
 
   async function handleLogout() {
     if (loggingOutRef.current) return;
+    setAccountMenuOpen(false);
     loggingOutRef.current = true;
     try {
       await logoutAccount();
@@ -348,7 +512,6 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
             <span className="tbox-brand-mark" aria-hidden="true"><ToolboxIcon /></span>
             <div className="tbox-brand-text">
               <span className="tbox-brand-title">{shell.brand}</span>
-              <span className="tbox-brand-sub">{shell.tagline}</span>
             </div>
           </div>
 
@@ -370,7 +533,6 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
                   <span className="tbox-tab-icon"><LayoutToolIcon /></span>
                   <span className="tbox-tab-text">
                     <span className="tbox-tab-title">{shell.tabLayout}</span>
-                    <span className="tbox-tab-sub">{shell.tabLayoutSub}</span>
                   </span>
                 </button>
               )}
@@ -390,7 +552,6 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
                   <span className="tbox-tab-icon"><PaymentToolIcon /></span>
                   <span className="tbox-tab-text">
                     <span className="tbox-tab-title">{shell.tabPayment}</span>
-                    <span className="tbox-tab-sub">{shell.tabPaymentSub}</span>
                   </span>
                 </button>
               )}
@@ -401,51 +562,83 @@ export default function Toolbox({ lang = 'zh', user: initialUser, offline = fals
             {offline && (
               <span className="tbox-offline-chip" title={accountText.offlineTitle}>{accountText.offlineBadge}</span>
             )}
-            <span className="tbox-user-chip" title={user ? `@${user.username}` : ''}>
-              <span className="tbox-user-avatar" aria-hidden="true">{avatarInitial}</span>
-              <span className="tbox-user-name">{displayName}</span>
-              {isAdmin && <span className="tbox-role-badge">{accountText.roleAdmin}</span>}
-            </span>
             {!forceChange && (
-              <div className="tbox-account-actions">
+              <div className="tbox-account-menu-wrap" ref={accountMenuRef}>
                 <button
+                  id="tbox-account-trigger"
                   ref={accountBtnRef}
                   type="button"
-                  className="tbox-account-btn"
-                  onClick={() => openAccount('account')}
-                  aria-haspopup="dialog"
-                  aria-label={accountText.accountButton}
-                  title={accountText.accountButton}
+                  className="tbox-account-trigger"
+                  aria-haspopup="menu"
+                  aria-expanded={accountMenuOpen}
+                  aria-controls="tbox-account-menu"
+                  aria-label={`${shell.accountMenuAria}: ${displayName}`}
+                  onClick={toggleAccountMenu}
+                  onKeyDown={handleAccountTriggerKeyDown}
                 >
-                  <UserIcon />
-                  <span>{accountText.accountButton}</span>
+                  <span className="tbox-user-avatar" aria-hidden="true">{avatarInitial}</span>
+                  <span className="tbox-user-name">{displayName}</span>
+                  <span className="tbox-account-chevron" aria-hidden="true"><ChevronDownIcon /></span>
                 </button>
-                {isAdmin && (
-                  <button
-                    ref={adminBtnRef}
-                    type="button"
-                    className="tbox-account-btn"
-                    onClick={() => openAccount('admin')}
-                    aria-haspopup="dialog"
-                    aria-label={accountText.adminButton}
-                    title={accountText.adminButton}
+                {accountMenuOpen && (
+                  <div
+                    id="tbox-account-menu"
+                    className="tbox-account-menu"
+                    role="menu"
+                    aria-label={shell.accountMenuAria}
+                    onKeyDown={handleAccountMenuKeyDown}
                   >
-                    <ShieldIcon />
-                    <span>{accountText.adminButton}</span>
-                  </button>
+                    <div className="tbox-account-menu-head" role="presentation">
+                      <strong>{displayName}</strong>
+                      <span className="tbox-account-menu-username">@{user ? user.username : ''}</span>
+                      {isAdmin && <span className="tbox-role-badge">{accountText.roleAdmin}</span>}
+                    </div>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="tbox-menu-item"
+                      onClick={() => openAccount('account')}
+                    >
+                      <UserIcon />
+                      <span>{shell.accountSettings}</span>
+                    </button>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="tbox-menu-item"
+                        onClick={() => openAccount('admin')}
+                      >
+                        <ShieldIcon />
+                        <span>{accountText.adminButton}</span>
+                      </button>
+                    )}
+                    {canInstall && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="tbox-menu-item"
+                        onClick={handleInstallClick}
+                        title={shell.installAppTitle}
+                      >
+                        <InstallIcon />
+                        <span>{shell.installApp}</span>
+                      </button>
+                    )}
+                    <div className="tbox-account-menu-sep" role="separator"></div>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="tbox-menu-item tbox-menu-item-danger"
+                      onClick={handleLogout}
+                    >
+                      <LogoutIcon />
+                      <span>{accountText.logoutFull}</span>
+                    </button>
+                  </div>
                 )}
               </div>
             )}
-            <button
-              type="button"
-              className="tbox-account-btn tbox-logout-btn"
-              onClick={handleLogout}
-              aria-label={accountText.logoutFull}
-              title={accountText.logoutFull}
-            >
-              <LogoutIcon />
-              <span>{accountText.logout}</span>
-            </button>
           </div>
         </div>
       </header>

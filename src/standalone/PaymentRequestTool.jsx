@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import BaseInfoDialog from './BaseInfoDialog.jsx';
+import ConfirmDialog from './ConfirmDialog.jsx';
 import {
   createEmptyBaseInfo,
   loadBaseInfo,
@@ -36,11 +37,20 @@ import {
 const PAY_TEXT = {
   zh: {
     title: '付款申请单',
-    subtitle: '按 Excel 模板还原 · A4 自动分页（每页 1/2/3 份）· 基础资料自动回填',
+    subtitle: '按 Excel 模板还原；填写时可实时核对 A4 打印稿。',
     baseInfo: '基础资料',
     baseInfoTitle: '维护常用付款/收款单位与默认填写项',
     reset: '重置本单',
     resetTitle: '重置当前申请单：保留默认设置，清空付款理由、金额与已填签字',
+    more: '更多',
+    moreActions: '更多操作',
+    formContext: '申请单 {index} / {total} · 第 {page} / {pages} 页',
+    resetConfirmTitle: '重置当前申请单？',
+    resetConfirmMsg: '将清空当前份的金额、付款理由与已填签字，并按默认资料重新回填；其他申请单不受影响。',
+    resetConfirmLabel: '重置本单',
+    deleteConfirmTitle: '删除当前申请单？',
+    deleteConfirmMsg: '将删除第 {index} / {total} 份申请单，其内容不可恢复；其他申请单不受影响。',
+    deleteConfirmLabel: '删除申请单',
     print: '打印申请单',
     printTitle: '生成打印稿并在新标签页打开，在打印稿中点击「打印 / 另存为 PDF」',
     storageWarning: '基础资料无法读取或保存，当前仅本次会话使用。',
@@ -49,7 +59,7 @@ const PAY_TEXT = {
     printFailed: '无法打开打印稿：{reason}',
     unknownError: '未知错误',
 
-    emptyInfoHint: '还没有常用资料：先填写下面的收款/付款信息，再点分组右上角「保存为常用…」，下次打开会自动回填。',
+    emptyInfoHint: '还没有常用资料；填写后可点「保存为常用…」，下次自动带出。',
     formTitle: '填写申请单',
     formNote: '字段均可手工修改；留空项打印为空白',
     groupBill: '单据信息',
@@ -64,8 +74,8 @@ const PAY_TEXT = {
     fieldDepartment: '部门',
     fieldDate: '日期',
     fieldAmount: '金额',
-    fieldPayeeSelect: '常用收款单位',
-    fieldPayerSelect: '常用付款单位',
+    fieldPayeeSelect: '从常用收款单位填入',
+    fieldPayerSelect: '从常用付款单位填入',
     fieldPayeeName: '收款单位',
     fieldPayeeBank: '开户银行',
     fieldPayeeBankAccount: '银行账号',
@@ -81,8 +91,8 @@ const PAY_TEXT = {
 
     noteBankAccount: '文本，保留前导零',
     noteAmount: '仅限数字 · 自动千分位 · 最多两位小数',
-    selectPayeePlaceholder: '选择常用收款单位（或手动填写）',
-    selectPayerPlaceholder: '选择常用付款单位（或手动填写）',
+    selectPayeePlaceholder: '选择已保存的收款单位…',
+    selectPayerPlaceholder: '选择已保存的付款单位…',
     placeholderDepartment: '选择或输入部门',
     placeholderAmount: '如：12,345.67',
     placeholderPayeeName: '收款单位全称',
@@ -131,12 +141,15 @@ const PAY_TEXT = {
     windowTitleMulti: '付款申请单（共 {pages} 页）',
     printOpenedMulti: '已在新标签页打开打印稿，共 {pages} 页（每页 {perPage} 份）。请在新标签页点击「打印 / 另存为 PDF」，并确保全部页面输出。',
     printBlockedMulti: '新标签页被拦截，已下载 {pages} 页打印稿（每页 {perPage} 份）：{fileName}。打开下载的文件后点击「打印 / 另存为 PDF」，并确保全部页面输出。',
-    previewMetaMulti: 'A4 · 纵向 · 共 {pages} 页 · 每页 {perPage} 份',
+    previewMetaMulti: 'A4 · 纵向 · 共 {pages} 页',
     previewNoteMulti: '预览显示当前份所在的整页（可能包含同页其它份）；打印稿共 {pages} 页，每页 {perPage} 份，末页按实际份数排版。',
     previewPagerAria: '预览翻页',
     previewPrevPage: '上一页',
     previewNextPage: '下一页',
     previewPageIndicator: '第 {current} / {total} 页',
+    mobileViewAria: '切换填写与预览',
+    mobileTabForm: '填写',
+    mobileTabPreview: '预览',
 
     /* 基础资料弹窗 */
     infoModalTitle: '基础资料',
@@ -151,7 +164,7 @@ const PAY_TEXT = {
     infoDefaultsSave: '保存默认设置',
     infoDefaultsSaved: '默认设置已保存',
     infoUnitsTitle: '常用单位',
-    infoSearchPlaceholder: '搜索单位名称、税号、开户行或账号…',
+    infoSearchPlaceholder: '搜索单位、税号或账号',
     infoSearchClear: '清空搜索',
     infoPayersTitle: '付款单位',
     infoPayeesTitle: '收款单位',
@@ -189,11 +202,20 @@ const PAY_TEXT = {
   },
   en: {
     title: 'Payment request',
-    subtitle: 'Recreated from the Excel template · A4 auto-pagination (1/2/3 per page) · Auto-filled from saved details',
+    subtitle: 'Restored from the Excel template; check the A4 printout as you fill it in.',
     baseInfo: 'Base info',
     baseInfoTitle: 'Manage saved payers/payees and default fields',
     reset: 'Reset form',
     resetTitle: 'Reset the current request: keep defaults and clear reason, amount and signatures',
+    more: 'More',
+    moreActions: 'More actions',
+    formContext: 'Request {index} of {total} · Page {page} of {pages}',
+    resetConfirmTitle: 'Reset this request?',
+    resetConfirmMsg: 'Amount, reason and signatures in this request will be cleared and refilled from your defaults. Other requests are not affected.',
+    resetConfirmLabel: 'Reset request',
+    deleteConfirmTitle: 'Delete this request?',
+    deleteConfirmMsg: 'Request {index} of {total} will be deleted permanently. Other requests are not affected.',
+    deleteConfirmLabel: 'Delete request',
     print: 'Print request',
     printTitle: 'Generate the print sheet in a new tab; click “Print / Save as PDF” there',
     storageWarning: 'Base info cannot be read or saved; it will only work for this session.',
@@ -202,7 +224,7 @@ const PAY_TEXT = {
     printFailed: 'Could not open the print sheet: {reason}',
     unknownError: 'Unknown error',
 
-    emptyInfoHint: 'No saved details yet: fill in the payee/payer fields below, then use “Save as common…” on the right side of each group and they will be restored next time.',
+    emptyInfoHint: 'No saved details yet. Fill in the fields and click “Save as common…” to reuse them next time.',
     formTitle: 'Fill in the request',
     formNote: 'Every field can be edited; empty fields print blank',
     groupBill: 'Document details',
@@ -217,8 +239,8 @@ const PAY_TEXT = {
     fieldDepartment: 'Department',
     fieldDate: 'Date',
     fieldAmount: 'Amount',
-    fieldPayeeSelect: 'Saved payee',
-    fieldPayerSelect: 'Saved payer',
+    fieldPayeeSelect: 'Fill from saved payee',
+    fieldPayerSelect: 'Fill from saved payer',
     fieldPayeeName: 'Payee',
     fieldPayeeBank: 'Bank',
     fieldPayeeBankAccount: 'Bank account',
@@ -234,8 +256,8 @@ const PAY_TEXT = {
 
     noteBankAccount: 'Text, leading zeros kept',
     noteAmount: 'Digits only · thousands separators · up to 2 decimals',
-    selectPayeePlaceholder: 'Choose a saved payee (or type manually)',
-    selectPayerPlaceholder: 'Choose a saved payer (or type manually)',
+    selectPayeePlaceholder: 'Choose a saved payee…',
+    selectPayerPlaceholder: 'Choose a saved payer…',
     placeholderDepartment: 'Choose or enter a department',
     placeholderAmount: 'e.g. 12,345.67',
     placeholderPayeeName: 'Full payee name',
@@ -284,12 +306,15 @@ const PAY_TEXT = {
     windowTitleMulti: 'Payment request ({pages} pages)',
     printOpenedMulti: 'The print sheet opened in a new tab: {pages} pages ({perPage} per page). Click “Print / Save as PDF” there and make sure all pages are printed.',
     printBlockedMulti: 'The new tab was blocked, so the {pages}-page print sheet ({perPage} per page) was downloaded: {fileName}. Open it, click “Print / Save as PDF”, and make sure all pages are printed.',
-    previewMetaMulti: 'A4 · Portrait · {pages} pages · {perPage} per page',
+    previewMetaMulti: 'A4 · Portrait · {pages} pages',
     previewNoteMulti: 'Preview shows the whole page containing the current request (which may include other requests on the same page); the printout has {pages} pages, {perPage} per page, with the last page using its actual count.',
     previewPagerAria: 'Preview page navigation',
     previewPrevPage: 'Previous page',
     previewNextPage: 'Next page',
     previewPageIndicator: 'Page {current} / {total}',
+    mobileViewAria: 'Switch between form and preview',
+    mobileTabForm: 'Form',
+    mobileTabPreview: 'Preview',
 
     infoModalTitle: 'Base info',
     infoModalSubtitle: 'Maintain saved payers/payees and default fields. Data stays in this browser.',
@@ -303,7 +328,7 @@ const PAY_TEXT = {
     infoDefaultsSave: 'Save defaults',
     infoDefaultsSaved: 'Defaults saved',
     infoUnitsTitle: 'Saved parties',
-    infoSearchPlaceholder: 'Search name, tax ID, bank or account…',
+    infoSearchPlaceholder: 'Search units or tax ID',
     infoSearchClear: 'Clear search',
     infoPayersTitle: 'Payers',
     infoPayeesTitle: 'Payees',
@@ -533,6 +558,15 @@ function ChevronRightIcon(props) {
   );
 }
 
+function ChevronDownIcon(props) {
+  const size = props && props.size ? props.size : 14;
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="m6 9.5 6 6 6-6" />
+    </svg>
+  );
+}
+
 let paymentFormSequence = 0;
 function nextPaymentFormId() {
   paymentFormSequence += 1;
@@ -566,6 +600,27 @@ function createDefaultPaymentForm(info, forcedId) {
   };
 }
 
+/**
+ * 当前份是否已有需要确认的内容：金额、理由、收付款字段、签字栏任一非空。
+ * 不计默认部门；默认经办人自动回填的 signHandler 与默认值相同也不视为用户内容。
+ */
+function formHasContent(values, defaultHandler = '') {
+  const source = values && typeof values === 'object' ? values : {};
+  const defaultHandlerText = typeof defaultHandler === 'string' ? defaultHandler.trim() : '';
+  const fields = [
+    'reason', 'amount', 'payeeName', 'payeeBank', 'payeeBankAccount',
+    'payerName', 'payerTaxNo', 'payerAddressPhone',
+    'signCashier', 'signGeneralManager', 'signFinanceManager', 'signDepartmentHead', 'signHandler',
+  ];
+  return fields.some((field) => {
+    const raw = source[field];
+    const text = typeof raw === 'string' ? raw.trim() : '';
+    if (!text) return false;
+    if (field === 'signHandler' && defaultHandlerText && text === defaultHandlerText) return false;
+    return true;
+  });
+}
+
 export default function PaymentRequestTool({ lang = 'zh', active = true }) {
   const langKey = lang === 'en' ? 'en' : 'zh';
   const text = PAY_TEXT[langKey];
@@ -583,14 +638,22 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
   const [previewScale, setPreviewScale] = useState(0.5);
   // 每页份数 1/2/3：默认 2，仅会话 state，不写入基础资料；切换时即时重新分组/分页/预览。
   const [perPage, setPerPage] = useState(2);
+  const [formMenuOpen, setFormMenuOpen] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState(null);
+  const [mobileView, setMobileView] = useState('form');
 
   const pageRef = useRef(null);
   const previewWrapRef = useRef(null);
   const infoBtnRef = useRef(null);
+  const formMenuRef = useRef(null);
+  const moreBtnRef = useRef(null);
+  const wasConfirmOpenRef = useRef(false);
   const downloadRef = useRef(null);
   const wasInfoOpenRef = useRef(false);
   const downloadUrlsRef = useRef([]);
   const presetStateRef = useRef(presetState);
+  const payeeHintTimerRef = useRef(null);
+  const payerHintTimerRef = useRef(null);
 
   // 当前份派生值：既有的表单/预览/保存逻辑都只作用于 active form，其他份数据不受影响。
   const formCount = forms.length;
@@ -626,6 +689,44 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
   function handleReasonPresetChange(event) {
     const value = event.target.value;
     if (value) setField('reason', value);
+  }
+
+  function clearPayeeHint() {
+    if (payeeHintTimerRef.current) {
+      clearTimeout(payeeHintTimerRef.current);
+      payeeHintTimerRef.current = null;
+    }
+    setPayeeHint(null);
+  }
+
+  function clearPayerHint() {
+    if (payerHintTimerRef.current) {
+      clearTimeout(payerHintTimerRef.current);
+      payerHintTimerRef.current = null;
+    }
+    setPayerHint(null);
+  }
+
+  function showPayeeHint(hint) {
+    clearPayeeHint();
+    setPayeeHint(hint);
+    if (hint && hint.type === 'success') {
+      payeeHintTimerRef.current = setTimeout(() => {
+        payeeHintTimerRef.current = null;
+        setPayeeHint(null);
+      }, 2500);
+    }
+  }
+
+  function showPayerHint(hint) {
+    clearPayerHint();
+    setPayerHint(hint);
+    if (hint && hint.type === 'success') {
+      payerHintTimerRef.current = setTimeout(() => {
+        payerHintTimerRef.current = null;
+        setPayerHint(null);
+      }, 2500);
+    }
   }
 
   function applyInfoDefaults(info, fillOnlyEmpty = true) {
@@ -681,6 +782,8 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
 
     return () => {
       clearDownloadUrls();
+      if (payeeHintTimerRef.current) clearTimeout(payeeHintTimerRef.current);
+      if (payerHintTimerRef.current) clearTimeout(payerHintTimerRef.current);
     };
     // 仅挂载时加载一次基础资料；tool 切换使用 hidden 保留会话内状态。
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -749,6 +852,77 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
     }
   }, [infoOpen]);
 
+  // 「更多」菜单：点击外部 / Escape 关闭；Escape 时回焦触发按钮。
+  useEffect(() => {
+    if (!formMenuOpen) return undefined;
+    const handleDocumentMouseDown = (event) => {
+      if (formMenuRef.current && !formMenuRef.current.contains(event.target)) {
+        setFormMenuOpen(false);
+      }
+    };
+    const handleDocumentKeyDown = (event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setFormMenuOpen(false);
+      const trigger = moreBtnRef.current;
+      if (trigger && typeof trigger.focus === 'function') {
+        try {
+          trigger.focus({ preventScroll: true });
+        } catch {
+          try {
+            trigger.focus();
+          } catch {
+            /* ignore */
+          }
+        }
+      }
+    };
+    document.addEventListener('mousedown', handleDocumentMouseDown);
+    document.addEventListener('keydown', handleDocumentKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleDocumentMouseDown);
+      document.removeEventListener('keydown', handleDocumentKeyDown);
+    };
+  }, [formMenuOpen]);
+
+  // 确认框关闭后（取消 / Escape / 遮罩 / 确认执行）把焦点还给「更多」按钮。
+  // 延后到确认框卸载后的下一帧再聚焦，避免浏览器/遮罩点击的默认动作把焦点丢回 body。
+  useEffect(() => {
+    if (confirmDialog) {
+      wasConfirmOpenRef.current = true;
+      return undefined;
+    }
+    if (!wasConfirmOpenRef.current) return undefined;
+    wasConfirmOpenRef.current = false;
+    const restoreFocus = () => {
+      const trigger = moreBtnRef.current;
+      if (!trigger || typeof trigger.focus !== 'function') return;
+      if (typeof trigger.getClientRects === 'function' && trigger.getClientRects().length === 0) return;
+      try {
+        trigger.focus({ preventScroll: true });
+      } catch {
+        try {
+          trigger.focus();
+        } catch {
+          /* ignore */
+        }
+      }
+    };
+    if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
+      const timer = setTimeout(restoreFocus, 0);
+      return () => clearTimeout(timer);
+    }
+    let secondFrame = 0;
+    const firstFrame = window.requestAnimationFrame(() => {
+      restoreFocus();
+      secondFrame = window.requestAnimationFrame(restoreFocus);
+    });
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      if (secondFrame) window.cancelAnimationFrame(secondFrame);
+    };
+  }, [confirmDialog]);
+
   // 预览纸张按容器宽度等比缩放（隐藏时宽度为 0，显示后由 active / ResizeObserver 重新计算）。
   useLayoutEffect(() => {
     const box = previewWrapRef.current;
@@ -765,7 +939,7 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
     }
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
-  }, [active]);
+  }, [active, mobileView]);
 
   const previewHtml = useMemo(() => {
     // 单份保持原单份预览；多份时显示当前份所在的整页（可能包含同页其它份），与打印共用页级版式。
@@ -803,7 +977,7 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
 
   function handleSelectPayee(event) {
     const id = event.target.value;
-    setPayeeHint(null);
+    clearPayeeHint();
     const record = baseInfo.payees.find((item) => item.id === id);
     updateActiveForm((form) => ({
       ...form,
@@ -821,7 +995,7 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
 
   function handleSelectPayer(event) {
     const id = event.target.value;
-    setPayerHint(null);
+    clearPayerHint();
     const record = baseInfo.payers.find((item) => item.id === id);
     updateActiveForm((form) => ({
       ...form,
@@ -840,7 +1014,7 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
   function handleSavePayeeCommon() {
     const name = values.payeeName.trim();
     if (!name) {
-      setPayeeHint({ type: 'error', text: text.payeeNameRequired });
+      showPayeeHint({ type: 'error', text: text.payeeNameRequired });
       return;
     }
     const existing = (selectedPayeeId && baseInfo.payees.find((item) => item.id === selectedPayeeId))
@@ -855,22 +1029,22 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
         bankAccount: values.payeeBankAccount.trim(),
       });
     } catch (error) {
-      setPayeeHint({ type: 'error', text: formatText(text.saveFailed, { reason: errorText(error, text.infoSaveFailedFallback) }) });
+      showPayeeHint({ type: 'error', text: formatText(text.saveFailed, { reason: errorText(error, text.infoSaveFailedFallback) }) });
       return;
     }
     const result = persistBaseInfo(next);
     if (!result.ok) {
-      setPayeeHint({ type: 'error', text: formatText(text.saveFailed, { reason: result.error || text.infoSaveFailedFallback }) });
+      showPayeeHint({ type: 'error', text: formatText(text.saveFailed, { reason: result.error || text.infoSaveFailedFallback }) });
       return;
     }
     updateActiveForm((form) => ({ ...form, selectedPayeeId: targetId }));
-    setPayeeHint({ type: 'success', text: text.savedPayee });
+    showPayeeHint({ type: 'success', text: text.savedPayee });
   }
 
   function handleSavePayerCommon() {
     const name = values.payerName.trim();
     if (!name) {
-      setPayerHint({ type: 'error', text: text.payerNameRequired });
+      showPayerHint({ type: 'error', text: text.payerNameRequired });
       return;
     }
     const existing = (selectedPayerId && baseInfo.payers.find((item) => item.id === selectedPayerId))
@@ -885,35 +1059,46 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
         addressPhone: values.payerAddressPhone.trim(),
       });
     } catch (error) {
-      setPayerHint({ type: 'error', text: formatText(text.saveFailed, { reason: errorText(error, text.infoSaveFailedFallback) }) });
+      showPayerHint({ type: 'error', text: formatText(text.saveFailed, { reason: errorText(error, text.infoSaveFailedFallback) }) });
       return;
     }
     const result = persistBaseInfo(next);
     if (!result.ok) {
-      setPayerHint({ type: 'error', text: formatText(text.saveFailed, { reason: result.error || text.infoSaveFailedFallback }) });
+      showPayerHint({ type: 'error', text: formatText(text.saveFailed, { reason: result.error || text.infoSaveFailedFallback }) });
       return;
     }
     updateActiveForm((form) => ({ ...form, selectedPayerId: targetId }));
-    setPayerHint({ type: 'success', text: text.savedPayer });
+    showPayerHint({ type: 'success', text: text.savedPayer });
   }
 
-  function handleReset() {
+  function performReset() {
     // 仅重置当前份：清空理由/金额/其他签字、日期今天，按当前默认回填收付款/部门/经办人；其他份保留。
     const fresh = createDefaultPaymentForm(baseInfo, activeFormKey);
     setForms((prev) => prev.map((form) => (form.id === activeFormKey ? fresh : form)));
-    setPayeeHint(null);
-    setPayerHint(null);
-    setPrintStatus(null);
+    clearFormHints();
+    setConfirmDialog(null);
+    setFormMenuOpen(false);
+  }
+
+  function requestReset() {
+    setFormMenuOpen(false);
+    if (formHasContent(values, baseInfo.defaults.handler)) {
+      setConfirmDialog({ type: 'reset' });
+      return;
+    }
+    performReset();
   }
 
   function clearFormHints() {
-    setPayeeHint(null);
-    setPayerHint(null);
+    clearPayeeHint();
+    clearPayerHint();
     setPrintStatus(null);
   }
 
   function selectForm(id) {
     if (!forms.some((form) => form.id === id)) return;
+    setFormMenuOpen(false);
+    setConfirmDialog(null);
     setActiveFormId(id);
     clearFormHints();
   }
@@ -921,6 +1106,8 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
   function handleAddForm() {
     // 在末尾新增空白新单；默认基础资料按当前 baseInfo.defaults 回填；自动设为当前。
     const fresh = createDefaultPaymentForm(baseInfo);
+    setFormMenuOpen(false);
+    setConfirmDialog(null);
     setForms((prev) => [...prev, fresh]);
     setActiveFormId(fresh.id);
     clearFormHints();
@@ -929,6 +1116,8 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
   function handleDuplicateForm() {
     // 深拷贝当前份 values 与选择状态，插入到当前份之后；自动设为当前。
     if (!activeForm) return;
+    setFormMenuOpen(false);
+    setConfirmDialog(null);
     const copy = {
       id: nextPaymentFormId(),
       values: { ...activeForm.values },
@@ -946,14 +1135,25 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
     clearFormHints();
   }
 
-  function handleDeleteForm() {
-    if (forms.length <= 1) return;
+  function performDelete() {
+    if (forms.length <= 1) {
+      setConfirmDialog(null);
+      return;
+    }
     const index = forms.findIndex((form) => form.id === activeFormKey);
     const next = forms.filter((form) => form.id !== activeFormKey);
     const neighbor = next[Math.min(Math.max(index, 0), next.length - 1)] || next[0];
     setForms(next);
     setActiveFormId(neighbor.id);
+    setConfirmDialog(null);
+    setFormMenuOpen(false);
     clearFormHints();
+  }
+
+  function requestDelete() {
+    if (!multiForm) return;
+    setFormMenuOpen(false);
+    setConfirmDialog({ type: 'delete' });
   }
 
   function goRelativePage(delta) {
@@ -967,6 +1167,8 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
   function handlePerPageChange(next) {
     const value = Number(next);
     if (value !== 1 && value !== 2 && value !== 3) return;
+    setFormMenuOpen(false);
+    setConfirmDialog(null);
     setPerPage(value);
     clearFormHints();
   }
@@ -1136,9 +1338,14 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
   const printButtonTitle = multiForm
     ? formatText(text.printAllTitle, { pages: pageCount, perPage })
     : text.printTitle;
-  const formsSummary = formatText(text.formsSummary, { count: formCount, perPage, pages: pageCount });
+  const formContext = formatText(text.formContext, {
+    index: activeFormIndex + 1,
+    total: formCount,
+    page: activePageIndex + 1,
+    pages: pageCount,
+  });
   const previewMeta = multiForm
-    ? formatText(text.previewMetaMulti, { pages: pageCount, perPage })
+    ? formatText(text.previewMetaMulti, { pages: pageCount })
     : text.previewMeta;
   const previewNote = multiForm
     ? formatText(text.previewNoteMulti, { pages: pageCount, perPage })
@@ -1156,11 +1363,10 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
     : text.amountUppercaseEmpty;
 
   return (
-    <div className="tbox-payment">
+    <div className={`tbox-payment${mobileView === 'form' ? ' is-mobile-form' : ' is-mobile-preview'}`}>
       <div className="tbox-payment-page" ref={pageRef}>
         <header className="tbox-pay-header">
           <div className="tbox-pay-heading">
-            <span className="tbox-pay-logo" aria-hidden="true"><PaymentIcon size={22} /></span>
             <div className="tbox-pay-title-wrap">
               <h1 className="tbox-pay-title">{text.title}</h1>
               <p className="tbox-pay-subtitle">{text.subtitle}</p>
@@ -1178,15 +1384,6 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
             >
               <AddressBookIcon size={16} />
               <span>{text.baseInfo}</span>
-            </button>
-            <button
-              type="button"
-              className="bps-btn bps-btn-ghost"
-              onClick={handleReset}
-              title={text.resetTitle}
-            >
-              <ResetIcon size={15} />
-              <span>{text.reset}</span>
             </button>
             <button
               type="button"
@@ -1219,106 +1416,136 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
           </div>
         )}
 
-        <section className="tbox-card tbox-forms-panel" aria-label={text.formsAria}>
-          <div className="tbox-forms-bar">
-            <div className="tbox-forms-tabs" role="group" aria-label={text.formsAria}>
-              {forms.map((form, index) => {
-                const isActive = form.id === activeFormKey;
-                const chipLabel = formatText(text.formChip, { index: index + 1 });
-                const formPageIndex = Math.floor(index / perPage) + 1;
-                const chipAria = formatText(text.formChipAria, {
-                  index: index + 1,
-                  total: formCount,
-                  page: formPageIndex,
-                });
-                return (
-                  <button
-                    key={form.id}
-                    type="button"
-                    className={`tbox-form-chip${isActive ? ' is-active' : ''}`}
-                    aria-pressed={isActive}
-                    onClick={() => selectForm(form.id)}
-                    title={chipAria}
-                    aria-label={chipAria}
-                  >
-                    {chipLabel}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="tbox-forms-actions">
-              <button
-                type="button"
-                className="bps-btn bps-btn-ghost bps-btn-sm"
-                onClick={handleAddForm}
-                title={text.addFormTitle}
-              >
-                <PlusIcon size={14} />
-                <span>{text.addForm}</span>
-              </button>
-              <button
-                type="button"
-                className="bps-btn bps-btn-ghost bps-btn-sm"
-                onClick={handleDuplicateForm}
-                title={text.duplicateFormTitle}
-              >
-                <CopyIcon size={14} />
-                <span>{text.duplicateForm}</span>
-              </button>
-              <button
-                type="button"
-                className="bps-btn bps-btn-ghost bps-btn-sm tbox-form-delete-btn"
-                onClick={handleDeleteForm}
-                disabled={!multiForm}
-                title={multiForm
-                  ? formatText(text.deleteFormTitle, { index: activeFormIndex + 1, total: formCount })
-                  : text.deleteFormDisabledTitle}
-                aria-label={multiForm
-                  ? formatText(text.deleteFormAria, { index: activeFormIndex + 1, total: formCount })
-                  : text.deleteFormDisabledTitle}
-              >
-                <TrashIcon size={14} />
-                <span>{text.deleteForm}</span>
-              </button>
-            </div>
-          </div>
-          <div className="tbox-forms-meta-row">
-            <div className="tbox-forms-summary" role="status" aria-live="polite">{formsSummary}</div>
-            <div className="tbox-per-page" role="group" aria-labelledby="tbox-per-page-label">
-              <span className="tbox-per-page-label" id="tbox-per-page-label">{text.perPageLabel}</span>
-              <div className="tbox-per-page-options">
-                {[1, 2, 3].map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    className={`tbox-per-page-btn${perPage === option ? ' is-active' : ''}`}
-                    aria-pressed={perPage === option}
-                    onClick={() => handlePerPageChange(option)}
-                  >
-                    {formatText(text.perPageOption, { n: option })}
-                  </button>
-                ))}
+        {multiForm && (
+          <div className="tbox-forms-panel" aria-label={text.formsAria}>
+            <div className="tbox-forms-bar">
+              <div className="tbox-forms-tabs" role="group" aria-label={text.formsAria}>
+                {forms.map((form, index) => {
+                  const isActive = form.id === activeFormKey;
+                  const chipLabel = formatText(text.formChip, { index: index + 1 });
+                  const formPageIndex = Math.floor(index / perPage) + 1;
+                  const chipAria = formatText(text.formChipAria, {
+                    index: index + 1,
+                    total: formCount,
+                    page: formPageIndex,
+                  });
+                  return (
+                    <button
+                      key={form.id}
+                      type="button"
+                      className={`tbox-form-chip${isActive ? ' is-active' : ''}`}
+                      aria-pressed={isActive}
+                      onClick={() => selectForm(form.id)}
+                      title={chipAria}
+                      aria-label={chipAria}
+                    >
+                      {chipLabel}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="tbox-forms-actions">
+                <button
+                  type="button"
+                  className="bps-btn bps-btn-ghost bps-btn-sm"
+                  onClick={handleAddForm}
+                  title={text.addFormTitle}
+                >
+                  <PlusIcon size={14} />
+                  <span>{text.addForm}</span>
+                </button>
+                <button
+                  type="button"
+                  className="bps-btn bps-btn-ghost bps-btn-sm"
+                  onClick={handleDuplicateForm}
+                  title={text.duplicateFormTitle}
+                >
+                  <CopyIcon size={14} />
+                  <span>{text.duplicateForm}</span>
+                </button>
               </div>
             </div>
           </div>
-        </section>
+        )}
 
-        <div className="tbox-pay-grid">
+        <div className={`tbox-pay-grid ${mobileView === 'form' ? 'is-mobile-form' : 'is-mobile-preview'}`}>
           <section className="tbox-card tbox-form-card" aria-labelledby="tbox-form-title">
             <div className="tbox-form-head">
-              <h2 className="tbox-form-title" id="tbox-form-title">
-                <span className="tbox-form-title-icon"><EditIcon size={16} /></span>
-                <span>{text.formTitle}</span>
-              </h2>
-              <span className="tbox-form-note">{text.formNote}</span>
+              <div className="tbox-form-head-main">
+                <h2 className="tbox-form-title" id="tbox-form-title">{text.formTitle}</h2>
+                <span className="tbox-form-context">{formContext}</span>
+              </div>
+              <div className="tbox-form-head-actions">
+                {!multiForm && (
+                  <button
+                    type="button"
+                    className="bps-btn bps-btn-ghost bps-btn-sm"
+                    onClick={handleAddForm}
+                    title={text.addFormTitle}
+                  >
+                    <PlusIcon size={14} />
+                    <span>{text.addForm}</span>
+                  </button>
+                )}
+                <div className="tbox-form-more-wrap" ref={formMenuRef}>
+                  <button
+                    ref={moreBtnRef}
+                    type="button"
+                    className="bps-btn bps-btn-ghost bps-btn-sm"
+                    aria-haspopup="menu"
+                    aria-expanded={formMenuOpen}
+                    aria-controls="tbox-form-more-menu"
+                    aria-label={text.moreActions}
+                    title={text.moreActions}
+                    onClick={() => setFormMenuOpen((prev) => !prev)}
+                  >
+                    <span>{text.more}</span>
+                    <ChevronDownIcon size={14} />
+                  </button>
+                  {formMenuOpen && (
+                    <div
+                      className="tbox-form-more-menu"
+                      id="tbox-form-more-menu"
+                      role="menu"
+                      aria-label={text.moreActions}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Tab') setFormMenuOpen(false);
+                      }}
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="tbox-menu-item"
+                        onClick={requestReset}
+                        title={text.resetTitle}
+                      >
+                        <ResetIcon size={14} />
+                        <span>{text.reset}</span>
+                      </button>
+                      {multiForm && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="tbox-menu-item tbox-menu-item-danger"
+                          onClick={requestDelete}
+                          title={formatText(text.deleteFormTitle, { index: activeFormIndex + 1, total: formCount })}
+                        >
+                          <TrashIcon size={14} />
+                          <span>{text.deleteForm}</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
 
             <div className="tbox-form-body">
               {infoEmpty && (
-                <div className="tbox-empty-callout">
-                  <span className="tbox-empty-callout-icon"><InfoIcon size={16} /></span>
+                <p className="tbox-form-tip">
+                  <InfoIcon size={15} />
                   <span>{text.emptyInfoHint}</span>
-                </div>
+                </p>
               )}
 
               {/* 单据信息 */}
@@ -1390,47 +1617,27 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
               {/* 收款信息 */}
               <div className="tbox-group" aria-labelledby="tbox-payee-group-title">
                 <div className="tbox-group-head">
-                  <h3 className="tbox-group-title" id="tbox-payee-group-title">
-                    {text.groupPayee}
-                    <span className="tbox-group-hint">· {text.groupPayeeHint}</span>
-                  </h3>
-                  <div className="tbox-group-aside">
-                    {payeeHint && (
-                      <span
-                        className={`tbox-save-status${payeeHint.type === 'error' ? ' is-error' : ''}`}
-                        role={payeeHint.type === 'error' ? 'alert' : 'status'}
-                        aria-live="polite"
-                      >
-                        {payeeHint.text}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      className="bps-btn bps-btn-ghost bps-btn-sm"
-                      onClick={handleSavePayeeCommon}
-                    >
-                      <SaveIcon size={13} />
-                      <span>{text.savePayee}</span>
-                    </button>
-                  </div>
+                  <h3 className="tbox-group-title" id="tbox-payee-group-title">{text.groupPayee}</h3>
                 </div>
                 <div className="tbox-form-grid">
-                  <div className="tbox-field tbox-span-2">
-                    <label className="tbox-label" htmlFor="tbox-pay-payee-select">
-                      <span>{text.fieldPayeeSelect}</span>
-                    </label>
-                    <select
-                      id="tbox-pay-payee-select"
-                      className={`tbox-select${selectedPayeeId ? '' : ' tbox-select-empty'}`}
-                      value={selectedPayeeId}
-                      onChange={handleSelectPayee}
-                    >
-                      <option value="">{text.selectPayeePlaceholder}</option>
-                      {baseInfo.payees.map((item) => (
-                        <option key={item.id} value={item.id}>{item.name}</option>
-                      ))}
-                    </select>
-                  </div>
+                  {baseInfo.payees.length > 0 && (
+                    <div className="tbox-field tbox-span-2">
+                      <label className="tbox-label" htmlFor="tbox-pay-payee-select">
+                        <span>{text.fieldPayeeSelect}</span>
+                      </label>
+                      <select
+                        id="tbox-pay-payee-select"
+                        className={`tbox-select${selectedPayeeId ? '' : ' tbox-select-empty'}`}
+                        value={selectedPayeeId}
+                        onChange={handleSelectPayee}
+                      >
+                        <option value="">{text.selectPayeePlaceholder}</option>
+                        {baseInfo.payees.map((item) => (
+                          <option key={item.id} value={item.id}>{item.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                   <div className="tbox-field tbox-span-2">
                     <label className="tbox-label" htmlFor="tbox-pay-payee-name">
                       <span>{text.fieldPayeeName}</span>
@@ -1441,11 +1648,36 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
                       className="tbox-input"
                       value={values.payeeName}
                       maxLength={PAYMENT_FIELDS.payeeName.maxLength}
-                      onChange={(event) => setField('payeeName', event.target.value)}
+                      onChange={(event) => {
+                        setField('payeeName', event.target.value);
+                        clearPayeeHint();
+                      }}
                       placeholder={text.placeholderPayeeName}
                       autoComplete="off"
                       spellCheck={false}
+                      aria-invalid={payeeHint?.type === 'error' || undefined}
+                      aria-describedby={payeeHint ? 'tbox-pay-payee-status' : undefined}
                     />
+                    <div className="tbox-field-foot">
+                      <button
+                        type="button"
+                        className="bps-btn bps-btn-ghost bps-btn-sm"
+                        onClick={handleSavePayeeCommon}
+                      >
+                        <SaveIcon size={13} />
+                        <span>{text.savePayee}</span>
+                      </button>
+                      {payeeHint && (
+                        <span
+                          id="tbox-pay-payee-status"
+                          className={`tbox-save-status${payeeHint.type === 'error' ? ' is-error' : ''}`}
+                          role={payeeHint.type === 'error' ? 'alert' : 'status'}
+                          aria-live={payeeHint.type === 'error' ? 'assertive' : 'polite'}
+                        >
+                          {payeeHint.text}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="tbox-field">
                     <label className="tbox-label" htmlFor="tbox-pay-payee-bank">
@@ -1457,7 +1689,10 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
                       className="tbox-input"
                       value={values.payeeBank}
                       maxLength={PAYMENT_FIELDS.payeeBank.maxLength}
-                      onChange={(event) => setField('payeeBank', event.target.value)}
+                      onChange={(event) => {
+                        setField('payeeBank', event.target.value);
+                        clearPayeeHint();
+                      }}
                       onBlur={(event) => rememberPreset('payeeBank', event.target.value)}
                       list="tbox-pay-payee-bank-presets"
                       title={text.presetInputTitle}
@@ -1480,7 +1715,10 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
                       className="tbox-input tbox-input-nums"
                       value={values.payeeBankAccount}
                       maxLength={PAYMENT_FIELDS.payeeBankAccount.maxLength}
-                      onChange={(event) => setField('payeeBankAccount', event.target.value)}
+                      onChange={(event) => {
+                        setField('payeeBankAccount', event.target.value);
+                        clearPayeeHint();
+                      }}
                       placeholder={text.placeholderPayeeBankAccount}
                       autoComplete="off"
                       spellCheck={false}
@@ -1492,47 +1730,27 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
               {/* 付款信息 */}
               <div className="tbox-group" aria-labelledby="tbox-payer-group-title">
                 <div className="tbox-group-head">
-                  <h3 className="tbox-group-title" id="tbox-payer-group-title">
-                    {text.groupPayer}
-                    <span className="tbox-group-hint">· {text.groupPayerHint}</span>
-                  </h3>
-                  <div className="tbox-group-aside">
-                    {payerHint && (
-                      <span
-                        className={`tbox-save-status${payerHint.type === 'error' ? ' is-error' : ''}`}
-                        role={payerHint.type === 'error' ? 'alert' : 'status'}
-                        aria-live="polite"
-                      >
-                        {payerHint.text}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      className="bps-btn bps-btn-ghost bps-btn-sm"
-                      onClick={handleSavePayerCommon}
-                    >
-                      <SaveIcon size={13} />
-                      <span>{text.savePayer}</span>
-                    </button>
-                  </div>
+                  <h3 className="tbox-group-title" id="tbox-payer-group-title">{text.groupPayer}</h3>
                 </div>
                 <div className="tbox-form-grid">
-                  <div className="tbox-field tbox-span-2">
-                    <label className="tbox-label" htmlFor="tbox-pay-payer-select">
-                      <span>{text.fieldPayerSelect}</span>
-                    </label>
-                    <select
-                      id="tbox-pay-payer-select"
-                      className={`tbox-select${selectedPayerId ? '' : ' tbox-select-empty'}`}
-                      value={selectedPayerId}
-                      onChange={handleSelectPayer}
-                    >
-                      <option value="">{text.selectPayerPlaceholder}</option>
-                      {baseInfo.payers.map((item) => (
-                        <option key={item.id} value={item.id}>{item.name}</option>
-                      ))}
-                    </select>
-                  </div>
+                  {baseInfo.payers.length > 0 && (
+                    <div className="tbox-field tbox-span-2">
+                      <label className="tbox-label" htmlFor="tbox-pay-payer-select">
+                        <span>{text.fieldPayerSelect}</span>
+                      </label>
+                      <select
+                        id="tbox-pay-payer-select"
+                        className={`tbox-select${selectedPayerId ? '' : ' tbox-select-empty'}`}
+                        value={selectedPayerId}
+                        onChange={handleSelectPayer}
+                      >
+                        <option value="">{text.selectPayerPlaceholder}</option>
+                        {baseInfo.payers.map((item) => (
+                          <option key={item.id} value={item.id}>{item.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                   <div className="tbox-field tbox-span-2">
                     <label className="tbox-label" htmlFor="tbox-pay-payer-name">
                       <span>{text.fieldPayerName}</span>
@@ -1543,11 +1761,36 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
                       className="tbox-input"
                       value={values.payerName}
                       maxLength={PAYMENT_FIELDS.payerName.maxLength}
-                      onChange={(event) => setField('payerName', event.target.value)}
+                      onChange={(event) => {
+                        setField('payerName', event.target.value);
+                        clearPayerHint();
+                      }}
                       placeholder={text.placeholderPayerName}
                       autoComplete="off"
                       spellCheck={false}
+                      aria-invalid={payerHint?.type === 'error' || undefined}
+                      aria-describedby={payerHint ? 'tbox-pay-payer-status' : undefined}
                     />
+                    <div className="tbox-field-foot">
+                      <button
+                        type="button"
+                        className="bps-btn bps-btn-ghost bps-btn-sm"
+                        onClick={handleSavePayerCommon}
+                      >
+                        <SaveIcon size={13} />
+                        <span>{text.savePayer}</span>
+                      </button>
+                      {payerHint && (
+                        <span
+                          id="tbox-pay-payer-status"
+                          className={`tbox-save-status${payerHint.type === 'error' ? ' is-error' : ''}`}
+                          role={payerHint.type === 'error' ? 'alert' : 'status'}
+                          aria-live={payerHint.type === 'error' ? 'assertive' : 'polite'}
+                        >
+                          {payerHint.text}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="tbox-field">
                     <label className="tbox-label" htmlFor="tbox-pay-payer-taxno">
@@ -1559,7 +1802,10 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
                       className="tbox-input tbox-input-nums"
                       value={values.payerTaxNo}
                       maxLength={PAYMENT_FIELDS.payerTaxNo.maxLength}
-                      onChange={(event) => setField('payerTaxNo', event.target.value)}
+                      onChange={(event) => {
+                        setField('payerTaxNo', event.target.value);
+                        clearPayerHint();
+                      }}
                       placeholder={text.placeholderPayerTaxNo}
                       autoComplete="off"
                       spellCheck={false}
@@ -1575,7 +1821,10 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
                       rows={2}
                       value={values.payerAddressPhone}
                       maxLength={PAYMENT_FIELDS.payerAddressPhone.maxLength}
-                      onChange={(event) => setField('payerAddressPhone', event.target.value)}
+                      onChange={(event) => {
+                        setField('payerAddressPhone', event.target.value);
+                        clearPayerHint();
+                      }}
                       placeholder={text.placeholderPayerAddressPhone}
                       spellCheck={false}
                     />
@@ -1592,9 +1841,7 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
                   </span>
                 </div>
                 <div className="tbox-field">
-                  <label className="tbox-label" htmlFor="tbox-pay-reason">
-                    <span>{text.fieldReason}</span>
-                  </label>
+                  <label className="tbox-visually-hidden" htmlFor="tbox-pay-reason">{text.fieldReason}</label>
                   <div className="tbox-reason-preset-row">
                     <select
                       id="tbox-pay-reason-preset"
@@ -1741,37 +1988,52 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
 
           <aside className="tbox-card tbox-preview-card" aria-labelledby="tbox-pay-preview-title">
             <div className="tbox-preview-head">
-              <h2 className="tbox-preview-title" id="tbox-pay-preview-title">
-                <span className="tbox-preview-title-icon"><EyeIcon size={15} /></span>
-                <span>{text.previewTitle}</span>
-              </h2>
+              <h2 className="tbox-preview-title" id="tbox-pay-preview-title">{text.previewTitle}</h2>
               <span className="tbox-preview-meta">{previewMeta}</span>
             </div>
             {multiForm && (
-              <div className="tbox-preview-pager" role="group" aria-label={text.previewPagerAria}>
-                <button
-                  type="button"
-                  className="tbox-pager-btn"
-                  onClick={() => goRelativePage(-1)}
-                  disabled={activePageIndex <= 0}
-                  aria-label={text.previewPrevPage}
-                  title={text.previewPrevPage}
-                >
-                  <ChevronLeftIcon size={15} />
-                </button>
-                <span className="tbox-pager-indicator" aria-live="polite">
-                  {formatText(text.previewPageIndicator, { current: activePageIndex + 1, total: pageCount })}
-                </span>
-                <button
-                  type="button"
-                  className="tbox-pager-btn"
-                  onClick={() => goRelativePage(1)}
-                  disabled={activePageIndex >= pageCount - 1}
-                  aria-label={text.previewNextPage}
-                  title={text.previewNextPage}
-                >
-                  <ChevronRightIcon size={15} />
-                </button>
+              <div className="tbox-preview-toolbar">
+                <div className="tbox-per-page" role="group" aria-labelledby="tbox-per-page-label">
+                  <span className="tbox-per-page-label" id="tbox-per-page-label">{text.perPageLabel}</span>
+                  <div className="tbox-per-page-options">
+                    {[1, 2, 3].map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        className={`tbox-per-page-btn${perPage === option ? ' is-active' : ''}`}
+                        aria-pressed={perPage === option}
+                        onClick={() => handlePerPageChange(option)}
+                      >
+                        {formatText(text.perPageOption, { n: option })}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="tbox-preview-pager" role="group" aria-label={text.previewPagerAria}>
+                  <button
+                    type="button"
+                    className="tbox-pager-btn"
+                    onClick={() => goRelativePage(-1)}
+                    disabled={activePageIndex <= 0}
+                    aria-label={text.previewPrevPage}
+                    title={text.previewPrevPage}
+                  >
+                    <ChevronLeftIcon size={15} />
+                  </button>
+                  <span className="tbox-pager-indicator" aria-live="polite">
+                    {formatText(text.previewPageIndicator, { current: activePageIndex + 1, total: pageCount })}
+                  </span>
+                  <button
+                    type="button"
+                    className="tbox-pager-btn"
+                    onClick={() => goRelativePage(1)}
+                    disabled={activePageIndex >= pageCount - 1}
+                    aria-label={text.previewNextPage}
+                    title={text.previewNextPage}
+                  >
+                    <ChevronRightIcon size={15} />
+                  </button>
+                </div>
               </div>
             )}
             <div className="tbox-preview-stage">
@@ -1796,6 +2058,29 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
           </aside>
         </div>
 
+        <div
+          className="tbox-mobile-view-switch"
+          role="group"
+          aria-label={text.mobileViewAria}
+        >
+          <button
+            type="button"
+            className={`tbox-mobile-view-btn${mobileView === 'form' ? ' is-active' : ''}`}
+            aria-pressed={mobileView === 'form'}
+            onClick={() => setMobileView('form')}
+          >
+            {text.mobileTabForm}
+          </button>
+          <button
+            type="button"
+            className={`tbox-mobile-view-btn${mobileView === 'preview' ? ' is-active' : ''}`}
+            aria-pressed={mobileView === 'preview'}
+            onClick={() => setMobileView('preview')}
+          >
+            {text.mobileTabPreview}
+          </button>
+        </div>
+
       </div>
 
       <a
@@ -1813,6 +2098,19 @@ export default function PaymentRequestTool({ lang = 'zh', active = true }) {
           presetState={presetState}
           rememberPreset={rememberPreset}
           onClose={closeInfoDialog}
+        />
+      )}
+
+      {confirmDialog && (
+        <ConfirmDialog
+          title={confirmDialog.type === 'delete' ? text.deleteConfirmTitle : text.resetConfirmTitle}
+          message={confirmDialog.type === 'delete'
+            ? formatText(text.deleteConfirmMsg, { index: activeFormIndex + 1, total: formCount })
+            : text.resetConfirmMsg}
+          confirmLabel={confirmDialog.type === 'delete' ? text.deleteConfirmLabel : text.resetConfirmLabel}
+          cancelLabel={text.infoCancel}
+          onConfirm={confirmDialog.type === 'delete' ? performDelete : performReset}
+          onCancel={() => setConfirmDialog(null)}
         />
       )}
     </div>

@@ -17,7 +17,7 @@ export const TOOLBOX_CSS = `
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   text-align: left;
 }
@@ -45,11 +45,7 @@ export const TOOLBOX_CSS = `
   top: 0;
   z-index: 500;
   background: var(--dsw-alias-bg-layer-1);
-  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 88%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 85%, transparent);
-  box-shadow: 0 10px 30px -24px color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent);
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
 }
 
 .tbox-topbar-inner {
@@ -74,16 +70,14 @@ export const TOOLBOX_CSS = `
 
 .tbox-brand-mark {
   flex: none;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
   display: grid;
   place-items: center;
   color: var(--dsw-alias-brand-primary);
-  background:
-    linear-gradient(150deg, color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, var(--dsw-alias-bg-layer-1)), color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, var(--dsw-alias-bg-layer-1)));
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 28%, var(--dsw-alias-border-l1));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--dsw-alias-bg-base) 68%, transparent);
+  background: transparent;
+  border: 1px solid var(--dsw-alias-border-l1);
 }
 
 .tbox-brand-text {
@@ -102,24 +96,17 @@ export const TOOLBOX_CSS = `
   white-space: nowrap;
 }
 
-.tbox-brand-sub {
-  font-size: 10.5px;
-  line-height: 1.3;
-  color: var(--dsw-alias-label-secondary);
-  white-space: nowrap;
-}
-
 .tbox-tabs {
   display: flex;
   align-items: stretch;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 3px;
+  gap: 2px;
+  padding: 2px;
   min-width: 0;
   max-width: 100%;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px solid var(--dsw-alias-border-l1);
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 60%, var(--dsw-alias-bg-layer-2));
+  background: var(--dsw-alias-bg-layer-2);
 }
 
 .tbox-tab {
@@ -127,30 +114,29 @@ export const TOOLBOX_CSS = `
   -webkit-appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
-  min-height: 42px;
-  padding: 5px 13px;
-  border-radius: 9px;
+  min-height: 36px;
+  padding: 4px 11px;
+  border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .tbox-tab:hover {
   color: var(--dsw-alias-label-primary);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 6%, transparent);
+  background: var(--dsw-alias-bg-base);
 }
 
 .tbox-tab.is-active {
   color: var(--dsw-alias-label-primary);
   background: var(--dsw-alias-bg-layer-1);
   border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 36%, var(--dsw-alias-border-l1));
-  box-shadow: 0 2px 8px -5px color-mix(in srgb, var(--dsw-alias-label-primary) 42%, transparent);
 }
 
 .tbox-tab-icon {
@@ -166,26 +152,15 @@ export const TOOLBOX_CSS = `
 .tbox-tab-text {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 0;
   min-width: 0;
 }
 
 .tbox-tab-title {
-  font-size: 12.5px;
-  font-weight: 620;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;
-}
-
-.tbox-tab-sub {
-  font-size: 10px;
-  line-height: 1.25;
-  color: var(--dsw-alias-label-secondary);
-  white-space: nowrap;
-}
-
-.tbox-tab.is-active .tbox-tab-sub {
-  color: var(--dsw-alias-label-secondary);
 }
 
 .tbox-main {
@@ -224,13 +199,11 @@ export const TOOLBOX_CSS = `
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
-  padding: 22px 24px 38px;
+  padding: 20px 24px 32px;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  background:
-    radial-gradient(900px 420px at 100% -10%, color-mix(in srgb, var(--dsw-alias-state-idle-primary) 8%, transparent), transparent 68%),
-    radial-gradient(700px 360px at -8% 0%, color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, transparent), transparent 70%);
+  background: var(--dsw-alias-bg-base);
 }
 
 /* ---------- 付款页头 ---------- */
@@ -253,16 +226,7 @@ export const TOOLBOX_CSS = `
 }
 
 .tbox-pay-logo {
-  flex: none;
-  width: 42px;
-  height: 42px;
-  border-radius: 13px;
-  display: grid;
-  place-items: center;
-  color: var(--dsw-alias-brand-primary);
-  background:
-    linear-gradient(150deg, color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, var(--dsw-alias-bg-layer-1)), color-mix(in srgb, var(--dsw-alias-brand-primary) 6%, var(--dsw-alias-bg-layer-1)));
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 26%, var(--dsw-alias-border-l1));
+  display: none !important;
 }
 
 .tbox-pay-title-wrap {
@@ -273,8 +237,8 @@ export const TOOLBOX_CSS = `
 
 .tbox-pay-title {
   margin: 0;
-  font-size: 21px;
-  font-weight: 680;
+  font-size: 24px;
+  font-weight: 600;
   line-height: 1.25;
   letter-spacing: 0.01em;
   color: var(--dsw-alias-label-primary);
@@ -282,7 +246,8 @@ export const TOOLBOX_CSS = `
 
 .tbox-pay-subtitle {
   margin: 4px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
+  font-weight: 400;
   line-height: 1.55;
   color: var(--dsw-alias-label-secondary);
 }
@@ -302,10 +267,10 @@ export const TOOLBOX_CSS = `
   align-items: flex-start;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 11px;
+  border-radius: 6px;
   border: 1px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-layer-1);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.55;
   color: var(--dsw-alias-label-primary);
   animation: tbox-rise 0.18s ease-out;
@@ -326,29 +291,29 @@ export const TOOLBOX_CSS = `
 }
 
 .tbox-banner-success {
-  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 34%, var(--dsw-alias-border-l1));
-  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 8%, var(--dsw-alias-bg-layer-1));
+  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 32%, var(--dsw-alias-border-l1));
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 5%, var(--dsw-alias-bg-layer-1));
 }
 
 .tbox-banner-success .tbox-banner-icon { color: var(--dsw-alias-state-success-primary); }
 
 .tbox-banner-warn {
-  border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 36%, var(--dsw-alias-border-l1));
-  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, var(--dsw-alias-bg-layer-1));
+  border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 32%, var(--dsw-alias-border-l1));
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 5%, var(--dsw-alias-bg-layer-1));
 }
 
 .tbox-banner-warn .tbox-banner-icon { color: var(--dsw-alias-state-warn-primary); }
 
 .tbox-banner-error {
-  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 38%, var(--dsw-alias-border-l1));
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, var(--dsw-alias-bg-layer-1));
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 32%, var(--dsw-alias-border-l1));
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 5%, var(--dsw-alias-bg-layer-1));
 }
 
 .tbox-banner-error .tbox-banner-icon { color: var(--dsw-alias-state-error-primary); }
 
 .tbox-banner-info {
-  border-color: color-mix(in srgb, var(--dsw-alias-state-idle-primary) 34%, var(--dsw-alias-border-l1));
-  background: color-mix(in srgb, var(--dsw-alias-state-idle-primary) 7%, var(--dsw-alias-bg-layer-1));
+  border-color: color-mix(in srgb, var(--dsw-alias-state-idle-primary) 24%, var(--dsw-alias-border-l1));
+  background: color-mix(in srgb, var(--dsw-alias-state-idle-primary) 4%, var(--dsw-alias-bg-layer-1));
 }
 
 .tbox-banner-info .tbox-banner-icon { color: var(--dsw-alias-state-idle-primary); }
@@ -365,12 +330,10 @@ export const TOOLBOX_CSS = `
 
 .tbox-card {
   min-width: 0;
-  border-radius: 16px;
+  border-radius: 8px;
   border: 1px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-layer-1);
-  box-shadow:
-    0 1px 0 color-mix(in srgb, var(--dsw-alias-border-l1) 60%, transparent),
-    0 20px 44px -36px color-mix(in srgb, var(--dsw-alias-border-l2) 95%, transparent);
+  box-shadow: none;
 }
 
 .tbox-form-card {
@@ -383,8 +346,53 @@ export const TOOLBOX_CSS = `
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 6px 12px;
-  padding: 15px 18px 10px;
+  gap: 8px 12px;
+  padding: 16px 20px 10px;
+}
+
+.tbox-form-head-main {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.tbox-form-context {
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.tbox-form-head-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tbox-form-more-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.tbox-form-more-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 170px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: 0 14px 32px -20px rgba(15, 23, 42, 0.4);
 }
 
 .tbox-form-title {
@@ -392,40 +400,54 @@ export const TOOLBOX_CSS = `
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
-  font-weight: 680;
-  letter-spacing: 0.03em;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--dsw-alias-label-primary);
 }
 
 .tbox-form-title-icon {
-  display: inline-flex;
-  color: var(--dsw-alias-brand-primary);
+  display: none;
 }
 
 .tbox-form-note {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--dsw-alias-label-secondary);
-  line-height: 1.4;
+  line-height: 1.5;
 }
 
 .tbox-form-body {
-  padding: 0 18px 18px;
+  padding: 0 20px 20px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
+}
+
+.tbox-form-tip {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.tbox-form-tip > svg {
+  flex: none;
+  margin-top: 2px;
 }
 
 .tbox-empty-callout {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 9px 11px;
-  border-radius: 11px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-idle-primary) 30%, var(--dsw-alias-border-l1));
-  background: color-mix(in srgb, var(--dsw-alias-state-idle-primary) 7%, var(--dsw-alias-bg-layer-1));
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-secondary);
-  font-size: 11.5px;
+  font-size: 12.5px;
   line-height: 1.55;
 }
 
@@ -434,14 +456,14 @@ export const TOOLBOX_CSS = `
   display: grid;
   place-items: center;
   margin-top: 1px;
-  color: var(--dsw-alias-state-idle-primary);
+  color: var(--dsw-alias-label-secondary);
 }
 
 /* ---------- 表单分组与控件 ---------- */
 
 .tbox-group {
-  padding-top: 13px;
-  border-top: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 72%, transparent);
+  padding-top: 18px;
+  border-top: 1px solid var(--dsw-alias-border-l1);
 }
 
 .tbox-group:first-of-type {
@@ -455,7 +477,7 @@ export const TOOLBOX_CSS = `
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 5px 10px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   min-width: 0;
 }
 
@@ -464,25 +486,16 @@ export const TOOLBOX_CSS = `
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 12.5px;
-  font-weight: 680;
+  font-size: 13.5px;
+  font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--dsw-alias-label-primary);
 }
 
-.tbox-group-title::before {
-  content: "";
-  width: 3px;
-  height: 13px;
-  border-radius: 999px;
-  background: var(--dsw-alias-brand-primary);
-  flex: none;
-}
-
 .tbox-group-hint {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--dsw-alias-label-secondary);
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 .tbox-group-aside {
@@ -495,8 +508,8 @@ export const TOOLBOX_CSS = `
 }
 
 .tbox-save-status {
-  font-size: 10.5px;
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 1.5;
   color: var(--dsw-alias-state-success-primary);
   max-width: 220px;
   text-align: right;
@@ -510,10 +523,32 @@ export const TOOLBOX_CSS = `
   color: var(--dsw-alias-label-secondary);
 }
 
+.tbox-field-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.tbox-field-foot .bps-btn {
+  min-height: 30px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.tbox-field-foot .tbox-save-status {
+  max-width: none;
+  margin: 0;
+  text-align: left;
+  font-size: 12px;
+}
+
 .tbox-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 11px 14px;
+  gap: 12px 16px;
   min-width: 0;
 }
 
@@ -528,7 +563,7 @@ export const TOOLBOX_CSS = `
 .tbox-field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -536,19 +571,22 @@ export const TOOLBOX_CSS = `
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.35;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--dsw-alias-label-primary);
 }
 
 .tbox-label-note {
-  font-size: 10px;
-  font-weight: 450;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--dsw-alias-label-secondary);
-  opacity: 0.82;
-  white-space: nowrap;
+  opacity: 1;
+  text-align: right;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .tbox-input,
@@ -556,55 +594,57 @@ export const TOOLBOX_CSS = `
 .tbox-textarea {
   width: 100%;
   min-width: 0;
-  border-radius: 10px;
-  border: 1px solid var(--dsw-alias-border-l1);
-  background: var(--dsw-alias-bg-base);
+  border-radius: 6px;
+  border: 1px solid var(--dsw-alias-control-border, #64748b);
+  background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.45;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
 .tbox-input,
 .tbox-select {
-  height: 36px;
-  padding: 0 10px;
+  height: 40px;
+  padding: 0 12px;
 }
 
 .tbox-select {
   cursor: pointer;
-  padding-right: 6px;
+  padding-right: 8px;
 }
 
 .tbox-textarea {
-  min-height: 58px;
-  padding: 8px 10px;
+  min-height: 64px;
+  padding: 10px 12px;
+  line-height: 1.5;
   resize: vertical;
 }
 
 .tbox-textarea-reason {
-  min-height: 76px;
+  min-height: 88px;
 }
 
 .tbox-input::placeholder,
 .tbox-textarea::placeholder {
   color: var(--dsw-alias-label-secondary);
-  opacity: 0.72;
+  opacity: 1;
 }
 
 .tbox-input:hover:not(:disabled),
 .tbox-select:hover:not(:disabled),
 .tbox-textarea:hover:not(:disabled) {
-  border-color: var(--dsw-alias-border-l2);
+  border-color: color-mix(in srgb, var(--dsw-alias-control-border, #64748b) 72%, var(--dsw-alias-label-primary));
 }
 
 .tbox-input:focus,
 .tbox-select:focus,
 .tbox-textarea:focus {
   border-color: var(--dsw-alias-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent);
-  outline: none;
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+  box-shadow: none;
 }
 
 .tbox-input:disabled,
@@ -621,8 +661,8 @@ export const TOOLBOX_CSS = `
 
 .tbox-counter {
   align-self: flex-end;
-  font-size: 10px;
-  line-height: 1.3;
+  font-size: 12px;
+  line-height: 1.4;
   color: var(--dsw-alias-label-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -638,10 +678,12 @@ export const TOOLBOX_CSS = `
   position: static;
   top: auto;
   align-self: start;
-  padding: 15px 16px 14px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   min-width: 0;
+  border-radius: 8px;
+  box-shadow: none;
 }
 
 .tbox-preview-head {
@@ -653,41 +695,65 @@ export const TOOLBOX_CSS = `
   margin-bottom: 10px;
 }
 
+.tbox-preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0 0 10px;
+  min-width: 0;
+}
+
+.tbox-preview-toolbar .tbox-per-page {
+  gap: 6px;
+}
+
+.tbox-preview-toolbar .tbox-preview-pager {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  justify-content: flex-end;
+  gap: 6px;
+  flex: 0 1 auto;
+}
+
 .tbox-preview-title {
   margin: 0;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 12.5px;
-  font-weight: 680;
+  font-size: 14px;
+  font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--dsw-alias-label-primary);
 }
 
 .tbox-preview-title-icon {
-  display: inline-flex;
-  color: var(--dsw-alias-brand-primary);
+  display: none;
 }
 
 .tbox-preview-meta {
-  font-size: 10px;
-  font-weight: 560;
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--dsw-alias-label-secondary);
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 55%, var(--dsw-alias-bg-layer-2));
+  background: var(--dsw-alias-bg-layer-2);
   border: 1px solid var(--dsw-alias-border-l1);
-  border-radius: 999px;
-  padding: 2px 8px;
+  border-radius: 4px;
+  padding: 3px 8px;
   white-space: nowrap;
 }
 
 .tbox-preview-stage {
   width: 100%;
-  padding: 12px;
-  border-radius: 12px;
+  padding: 14px;
+  border-radius: 8px;
   border: 1px solid var(--dsw-alias-border-l1);
-  background:
-    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--dsw-alias-label-secondary) 18%, transparent) 1px, transparent 0) 0 0 / 10px 10px,
-    color-mix(in srgb, var(--dsw-alias-bg-base) 62%, var(--dsw-alias-bg-layer-2));
+  background: var(--dsw-alias-bg-layer-2);
 }
 
 .tbox-preview-wrap {
@@ -698,10 +764,15 @@ export const TOOLBOX_CSS = `
   aspect-ratio: 210 / 297;
   overflow: hidden;
   border-radius: 2px;
+  border: 1px solid var(--dsw-alias-border-l2);
   background: #ffffff;
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent),
-    0 18px 38px -24px color-mix(in srgb, var(--dsw-alias-label-primary) 50%, transparent);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+@media (prefers-color-scheme: dark) {
+  .tbox-preview-wrap {
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
 }
 
 .tbox-preview-frame {
@@ -717,7 +788,7 @@ export const TOOLBOX_CSS = `
 
 .tbox-preview-note {
   margin: 9px 0 0;
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.55;
   color: var(--dsw-alias-label-secondary);
   text-align: center;
@@ -754,24 +825,24 @@ export const TOOLBOX_CSS = `
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 9px 11px;
-  border-radius: 10px;
-  font-size: 11.5px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 12.5px;
   line-height: 1.5;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 26%, var(--dsw-alias-border-l1));
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, var(--dsw-alias-bg-layer-1));
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-secondary);
 }
 
 .tbox-info-banner.is-error {
-  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 34%, var(--dsw-alias-border-l1));
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, var(--dsw-alias-bg-layer-1));
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 30%, var(--dsw-alias-border-l1));
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 5%, var(--dsw-alias-bg-layer-1));
   color: var(--dsw-alias-label-primary);
 }
 
 .tbox-info-banner.is-success {
-  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 34%, var(--dsw-alias-border-l1));
-  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 8%, var(--dsw-alias-bg-layer-1));
+  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 30%, var(--dsw-alias-border-l1));
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 5%, var(--dsw-alias-bg-layer-1));
   color: var(--dsw-alias-label-primary);
 }
 
@@ -789,10 +860,10 @@ export const TOOLBOX_CSS = `
 }
 
 .tbox-info-section {
-  padding: 12px 13px;
-  border-radius: 13px;
+  padding: 14px 16px;
+  border-radius: 8px;
   border: 1px solid var(--dsw-alias-border-l1);
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 34%, var(--dsw-alias-bg-layer-1));
+  background: var(--dsw-alias-bg-layer-1);
   min-width: 0;
 }
 
@@ -812,7 +883,14 @@ export const TOOLBOX_CSS = `
 }
 
 .tbox-info-count {
-  font-size: 10.5px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-2);
+  font-size: 12px;
   font-weight: 500;
   color: var(--dsw-alias-label-secondary);
   white-space: nowrap;
@@ -823,25 +901,16 @@ export const TOOLBOX_CSS = `
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 12.5px;
-  font-weight: 680;
+  font-size: 13.5px;
+  font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--dsw-alias-label-primary);
 }
 
-.tbox-info-section-title::before {
-  content: "";
-  width: 3px;
-  height: 12px;
-  border-radius: 999px;
-  background: var(--dsw-alias-brand-primary);
-  flex: none;
-}
-
 .tbox-info-section-note {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--dsw-alias-label-secondary);
-  line-height: 1.4;
+  line-height: 1.5;
 }
 
 .tbox-info-defaults {
@@ -861,7 +930,7 @@ export const TOOLBOX_CSS = `
 }
 
 .tbox-info-feedback {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--dsw-alias-state-success-primary);
   margin-right: auto;
@@ -892,36 +961,41 @@ export const TOOLBOX_CSS = `
 
 .tbox-info-search-input {
   width: 100%;
-  height: 34px;
-  padding: 0 30px 0 32px;
-  border-radius: 9px;
-  border: 1px solid var(--dsw-alias-border-l1);
-  background: var(--dsw-alias-bg-base);
+  height: 36px;
+  padding: 0 34px 0 32px;
+  border-radius: 6px;
+  border: 1px solid var(--dsw-alias-control-border, #64748b);
+  background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .tbox-info-search-input::placeholder {
   color: var(--dsw-alias-label-secondary);
-  opacity: 0.78;
+  opacity: 1;
+}
+
+.tbox-info-search-input:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--dsw-alias-control-border, #64748b) 72%, var(--dsw-alias-label-primary));
 }
 
 .tbox-info-search-input:focus {
   border-color: var(--dsw-alias-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent);
-  outline: none;
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+  box-shadow: none;
 }
 
 .tbox-info-clear {
   appearance: none;
   -webkit-appearance: none;
   position: absolute;
-  right: 5px;
+  right: 4px;
   top: 50%;
   transform: translateY(-50%);
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: none;
   border-radius: 6px;
@@ -972,15 +1046,15 @@ export const TOOLBOX_CSS = `
 }
 
 .tbox-entity-list::-webkit-scrollbar-thumb {
-  border-radius: 999px;
+  border-radius: 4px;
   background: color-mix(in srgb, var(--dsw-alias-border-l2) 80%, transparent);
 }
 
 .tbox-entity-empty {
   padding: 16px 10px;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px dashed var(--dsw-alias-border-l2);
-  font-size: 11.5px;
+  font-size: 12.5px;
   line-height: 1.5;
   color: var(--dsw-alias-label-secondary);
   text-align: center;
@@ -991,9 +1065,9 @@ export const TOOLBOX_CSS = `
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  padding: 8px 9px;
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 75%, transparent);
+  padding: 10px 11px;
+  border-radius: 6px;
+  border: 1px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-layer-1);
 }
 
@@ -1007,8 +1081,8 @@ export const TOOLBOX_CSS = `
 
 .tbox-entity-name {
   min-width: 0;
-  font-size: 12px;
-  font-weight: 620;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.4;
   color: var(--dsw-alias-label-primary);
   overflow: hidden;
@@ -1021,11 +1095,11 @@ export const TOOLBOX_CSS = `
   flex: none;
   display: inline-flex;
   align-items: center;
-  min-height: 18px;
+  min-height: 20px;
   padding: 0 6px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 620;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1;
   color: var(--dsw-alias-brand-primary);
   background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, var(--dsw-alias-bg-layer-1));
@@ -1034,8 +1108,8 @@ export const TOOLBOX_CSS = `
 }
 
 .tbox-entity-meta {
-  font-size: 10.5px;
-  line-height: 1.45;
+  font-size: 12px;
+  line-height: 1.5;
   color: var(--dsw-alias-label-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1051,10 +1125,10 @@ export const TOOLBOX_CSS = `
 }
 
 .tbox-entity-actions .bps-btn {
-  min-height: 26px;
-  padding: 0 7px;
-  font-size: 11px;
-  gap: 4px;
+  min-height: 32px;
+  padding: 0 9px;
+  font-size: 12.5px;
+  gap: 5px;
 }
 
 .tbox-danger-btn:hover:not(:disabled) {
@@ -1067,16 +1141,16 @@ export const TOOLBOX_CSS = `
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px;
-  border-radius: 10px;
-  border: 1px dashed color-mix(in srgb, var(--dsw-alias-brand-primary) 38%, var(--dsw-alias-border-l1));
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, var(--dsw-alias-bg-layer-1));
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px dashed var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
   min-width: 0;
 }
 
 .tbox-entity-editor-title {
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--dsw-alias-label-primary);
 }
 
@@ -1089,14 +1163,14 @@ export const TOOLBOX_CSS = `
 }
 
 .tbox-inline-error {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--dsw-alias-state-error-primary);
   word-break: break-word;
 }
 
 .tbox-inline-success {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--dsw-alias-state-success-primary);
   word-break: break-word;
@@ -1113,8 +1187,8 @@ export const TOOLBOX_CSS = `
 }
 
 .tbox-info-foot-note {
-  font-size: 10.5px;
-  line-height: 1.45;
+  font-size: 12px;
+  line-height: 1.5;
   color: var(--dsw-alias-label-secondary);
 }
 
@@ -1133,6 +1207,157 @@ export const TOOLBOX_CSS = `
   max-width: 100%;
 }
 
+.tbox-account-menu-wrap {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tbox-account-trigger {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 3px 9px 3px 4px;
+  border-radius: 6px;
+  border: 1px solid var(--dsw-alias-control-border, #64748b);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.tbox-account-trigger:hover {
+  background: var(--dsw-alias-bg-base);
+  border-color: color-mix(in srgb, var(--dsw-alias-control-border, #64748b) 72%, var(--dsw-alias-label-primary));
+}
+
+.tbox-account-trigger:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
+.tbox-account-trigger .tbox-user-name {
+  max-width: 120px;
+}
+
+.tbox-account-chevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.tbox-account-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 210px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: 0 14px 32px -20px rgba(15, 23, 42, 0.4);
+}
+
+.tbox-account-menu-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 9px 9px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  font-size: 12.5px;
+}
+
+.tbox-account-menu-head strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--dsw-alias-label-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tbox-account-menu-username {
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--dsw-alias-label-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tbox-account-menu-head .tbox-role-badge {
+  align-self: flex-start;
+  display: inline-flex;
+}
+
+.tbox-menu-item {
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tbox-menu-item svg {
+  flex: none;
+}
+
+.tbox-menu-item:hover {
+  background: var(--dsw-alias-bg-base);
+}
+
+.tbox-menu-item:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: -2px;
+}
+
+.tbox-menu-item-danger {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.tbox-menu-item-danger:hover {
+  color: var(--dsw-alias-state-error-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, var(--dsw-alias-bg-layer-1));
+}
+
+.tbox-account-menu-sep {
+  height: 1px;
+  margin: 5px 4px;
+  background: var(--dsw-alias-border-l1);
+}
+
 .tbox-user-chip {
   display: inline-flex;
   align-items: center;
@@ -1140,19 +1365,19 @@ export const TOOLBOX_CSS = `
   min-width: 0;
   max-width: 100%;
   padding: 3px 8px 3px 4px;
-  border-radius: 999px;
+  border-radius: 6px;
   border: 1px solid var(--dsw-alias-border-l1);
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 55%, var(--dsw-alias-bg-layer-2));
+  background: var(--dsw-alias-bg-layer-1);
 }
 
 .tbox-user-avatar {
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
   color: var(--dsw-alias-bg-base);
@@ -1162,7 +1387,7 @@ export const TOOLBOX_CSS = `
 .tbox-user-name {
   min-width: 0;
   max-width: 140px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 600;
   line-height: 1.3;
   color: var(--dsw-alias-label-primary);
@@ -1174,9 +1399,9 @@ export const TOOLBOX_CSS = `
 .tbox-role-badge {
   flex: none;
   padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 9.5px;
-  font-weight: 620;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
   line-height: 1.4;
   color: var(--dsw-alias-brand-primary);
   background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, var(--dsw-alias-bg-layer-1));
@@ -1187,9 +1412,9 @@ export const TOOLBOX_CSS = `
 .tbox-offline-chip {
   flex: none;
   padding: 2px 7px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 620;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
   line-height: 1.4;
   color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 78%, var(--dsw-alias-label-primary));
   background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 10%, var(--dsw-alias-bg-layer-1));
@@ -1211,14 +1436,14 @@ export const TOOLBOX_CSS = `
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: 32px;
-  padding: 0 9px;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 85%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 62%, transparent);
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
@@ -1228,7 +1453,7 @@ export const TOOLBOX_CSS = `
 
 .tbox-account-btn:hover {
   color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-bg-layer-1);
+  background: var(--dsw-alias-bg-base);
   border-color: var(--dsw-alias-border-l2);
 }
 
@@ -1261,25 +1486,25 @@ export const TOOLBOX_CSS = `
   width: 54px;
   height: 54px;
   margin-bottom: 4px;
-  border-radius: 16px;
+  border-radius: 8px;
   display: grid;
   place-items: center;
   color: var(--dsw-alias-label-secondary);
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 55%, var(--dsw-alias-bg-layer-2));
+  background: var(--dsw-alias-bg-layer-2);
   border: 1px solid var(--dsw-alias-border-l1);
 }
 
 .tbox-empty-tools-title {
   margin: 0;
-  font-size: 17px;
-  font-weight: 680;
+  font-size: 20px;
+  font-weight: 600;
   color: var(--dsw-alias-label-primary);
 }
 
 .tbox-empty-tools-desc {
   margin: 0;
   max-width: 420px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--dsw-alias-label-secondary);
 }
@@ -1308,9 +1533,9 @@ export const TOOLBOX_CSS = `
   gap: 3px;
   padding: 3px;
   max-width: 100%;
-  border-radius: 10px;
+  border-radius: 8px;
   border: 1px solid var(--dsw-alias-border-l1);
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 60%, var(--dsw-alias-bg-layer-2));
+  background: var(--dsw-alias-bg-layer-2);
 }
 
 .tbox-account-tab {
@@ -1318,12 +1543,12 @@ export const TOOLBOX_CSS = `
   -webkit-appearance: none;
   min-height: 30px;
   padding: 0 12px;
-  border-radius: 7px;
+  border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -1345,10 +1570,10 @@ export const TOOLBOX_CSS = `
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-  padding: 12px 13px;
-  border-radius: 13px;
+  padding: 14px 16px;
+  border-radius: 8px;
   border: 1px solid var(--dsw-alias-border-l1);
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 34%, var(--dsw-alias-bg-layer-1));
+  background: var(--dsw-alias-bg-layer-1);
 }
 
 .tbox-account-section-head {
@@ -1364,19 +1589,10 @@ export const TOOLBOX_CSS = `
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 12.5px;
-  font-weight: 680;
+  font-size: 13.5px;
+  font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--dsw-alias-label-primary);
-}
-
-.tbox-account-section-title::before {
-  content: "";
-  width: 3px;
-  height: 12px;
-  border-radius: 999px;
-  background: var(--dsw-alias-brand-primary);
-  flex: none;
 }
 
 .tbox-account-info {
@@ -1392,20 +1608,20 @@ export const TOOLBOX_CSS = `
   gap: 2px;
   min-width: 0;
   padding: 8px 10px;
-  border-radius: 9px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 72%, transparent);
+  border-radius: 6px;
+  border: 1px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-layer-1);
 }
 
 .tbox-account-info-row dt {
   margin: 0;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--dsw-alias-label-secondary);
 }
 
 .tbox-account-info-row dd {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--dsw-alias-label-primary);
   overflow-wrap: anywhere;
@@ -1413,11 +1629,11 @@ export const TOOLBOX_CSS = `
 
 .tbox-account-note {
   padding: 8px 10px;
-  border-radius: 9px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, var(--dsw-alias-border-l1));
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 6%, var(--dsw-alias-bg-layer-1));
-  font-size: 11.5px;
-  line-height: 1.55;
+  border-radius: 6px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-base);
+  font-size: 12.5px;
+  line-height: 1.5;
   color: var(--dsw-alias-label-secondary);
 }
 
@@ -1426,18 +1642,18 @@ export const TOOLBOX_CSS = `
   align-items: center;
   flex-wrap: wrap;
   gap: 5px 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--dsw-alias-label-primary);
 }
 
 .tbox-account-userline-label {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--dsw-alias-label-secondary);
 }
 
 .tbox-account-userline-name {
   color: var(--dsw-alias-label-secondary);
-  font-size: 11.5px;
+  font-size: 12.5px;
 }
 
 .tbox-account-foot {
@@ -1466,15 +1682,15 @@ export const TOOLBOX_CSS = `
 
 .tbox-field-hint {
   display: block;
-  font-size: 10.5px;
-  line-height: 1.45;
+  font-size: 12px;
+  line-height: 1.5;
   color: var(--dsw-alias-label-secondary);
 }
 
 .tbox-form-feedback {
-  padding: 7px 9px;
-  border-radius: 8px;
-  font-size: 11.5px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
   line-height: 1.5;
   word-break: break-word;
   border: 1px solid var(--dsw-alias-border-l1);
@@ -1482,14 +1698,14 @@ export const TOOLBOX_CSS = `
 
 .tbox-form-feedback.is-error {
   color: var(--dsw-alias-label-primary);
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, var(--dsw-alias-bg-layer-1));
-  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 32%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 5%, var(--dsw-alias-bg-layer-1));
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 30%, var(--dsw-alias-border-l1));
 }
 
 .tbox-form-feedback.is-success {
   color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 78%, var(--dsw-alias-label-primary));
-  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 8%, var(--dsw-alias-bg-layer-1));
-  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 28%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 5%, var(--dsw-alias-bg-layer-1));
+  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 28%, var(--dsw-alias-border-l1));
 }
 
 /* ---------- 账号管理（管理员） ---------- */
@@ -1524,11 +1740,11 @@ export const TOOLBOX_CSS = `
   padding: 28px 16px 34px;
   text-align: center;
   color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .tbox-admin-state-title {
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--dsw-alias-label-primary);
   word-break: break-word;
@@ -1539,7 +1755,7 @@ export const TOOLBOX_CSS = `
   align-items: center;
   gap: 7px;
   padding: 2px 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--dsw-alias-label-secondary);
 }
 
@@ -1557,10 +1773,10 @@ export const TOOLBOX_CSS = `
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  padding: 10px 11px;
-  border-radius: 11px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 75%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 32%, var(--dsw-alias-bg-layer-1));
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
 }
 
 .tbox-admin-user-head {
@@ -1582,8 +1798,8 @@ export const TOOLBOX_CSS = `
 .tbox-admin-user-name {
   min-width: 0;
   max-width: 260px;
-  font-size: 12.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.35;
   color: var(--dsw-alias-label-primary);
   overflow: hidden;
@@ -1592,7 +1808,7 @@ export const TOOLBOX_CSS = `
 }
 
 .tbox-admin-user-username {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--dsw-alias-label-secondary);
   white-space: nowrap;
 }
@@ -1600,14 +1816,14 @@ export const TOOLBOX_CSS = `
 .tbox-pill {
   display: inline-flex;
   align-items: center;
-  min-height: 19px;
+  min-height: 20px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: 4px;
   border: 1px solid var(--dsw-alias-border-l1);
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 50%, var(--dsw-alias-bg-layer-2));
+  background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-secondary);
-  font-size: 10px;
-  font-weight: 620;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -1647,8 +1863,8 @@ export const TOOLBOX_CSS = `
   align-items: center;
   flex-wrap: wrap;
   gap: 3px 10px;
-  font-size: 10.5px;
-  line-height: 1.45;
+  font-size: 12px;
+  line-height: 1.5;
   color: var(--dsw-alias-label-secondary);
 }
 
@@ -1661,10 +1877,10 @@ export const TOOLBOX_CSS = `
 }
 
 .tbox-admin-user-actions .bps-btn {
-  min-height: 27px;
-  padding: 0 8px;
-  font-size: 11px;
-  gap: 4px;
+  min-height: 32px;
+  padding: 0 9px;
+  font-size: 12.5px;
+  gap: 5px;
 }
 
 .tbox-admin-editor {
@@ -1672,10 +1888,10 @@ export const TOOLBOX_CSS = `
   flex-direction: column;
   gap: 9px;
   min-width: 0;
-  padding: 11px 12px;
-  border-radius: 12px;
-  border: 1px dashed color-mix(in srgb, var(--dsw-alias-brand-primary) 36%, var(--dsw-alias-border-l1));
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, var(--dsw-alias-bg-layer-1));
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px dashed var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
 }
 
 .tbox-admin-editor-head {
@@ -1686,13 +1902,13 @@ export const TOOLBOX_CSS = `
 }
 
 .tbox-admin-editor-title {
-  font-size: 12.5px;
-  font-weight: 680;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--dsw-alias-label-primary);
 }
 
 .tbox-admin-editor-user {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--dsw-alias-label-secondary);
 }
 
@@ -1708,10 +1924,10 @@ export const TOOLBOX_CSS = `
   display: flex;
   align-items: center;
   padding: 0 10px;
-  border-radius: 9px;
+  border-radius: 6px;
   border: 1px solid var(--dsw-alias-border-l1);
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 60%, var(--dsw-alias-bg-layer-2));
-  font-size: 12px;
+  background: var(--dsw-alias-bg-base);
+  font-size: 13px;
   color: var(--dsw-alias-label-secondary);
 }
 
@@ -1725,7 +1941,7 @@ export const TOOLBOX_CSS = `
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
 }
@@ -1746,11 +1962,14 @@ export const TOOLBOX_CSS = `
    ========================================================================== */
 
 .tbox-forms-panel {
-  padding: 11px 14px 10px;
+  padding: 8px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
+  border-radius: 8px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
 }
 
 .tbox-forms-bar {
@@ -1780,7 +1999,7 @@ export const TOOLBOX_CSS = `
 }
 
 .tbox-forms-tabs::-webkit-scrollbar-thumb {
-  border-radius: 999px;
+  border-radius: 4px;
   background: color-mix(in srgb, var(--dsw-alias-border-l2) 80%, transparent);
 }
 
@@ -1788,46 +2007,45 @@ export const TOOLBOX_CSS = `
   appearance: none;
   -webkit-appearance: none;
   flex: none;
-  min-height: 30px;
-  padding: 0 11px;
-  border-radius: 999px;
-  border: 1px solid var(--dsw-alias-border-l1);
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 40%, var(--dsw-alias-bg-layer-1));
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--dsw-alias-control-border, #64748b);
+  background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-secondary);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .tbox-form-chip:hover {
   color: var(--dsw-alias-label-primary);
-  border-color: var(--dsw-alias-border-l2);
+  border-color: color-mix(in srgb, var(--dsw-alias-control-border, #64748b) 72%, var(--dsw-alias-label-primary));
 }
 
 .tbox-form-chip.is-active {
   color: var(--dsw-alias-brand-primary);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, var(--dsw-alias-bg-layer-1));
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 42%, var(--dsw-alias-border-l1));
-  box-shadow: 0 2px 8px -5px color-mix(in srgb, var(--dsw-alias-brand-primary) 65%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, var(--dsw-alias-bg-layer-1));
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 40%, var(--dsw-alias-border-l1));
 }
 
 .tbox-forms-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   flex: 0 1 auto;
   min-width: 0;
 }
 
 .tbox-forms-actions .bps-btn {
-  min-height: 30px;
+  min-height: 32px;
   padding: 0 9px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   gap: 5px;
 }
 
@@ -1848,9 +2066,9 @@ export const TOOLBOX_CSS = `
 
 .tbox-forms-summary {
   min-width: 0;
-  font-size: 11.5px;
-  font-weight: 560;
-  line-height: 1.45;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
   color: var(--dsw-alias-label-secondary);
 }
 
@@ -1864,8 +2082,8 @@ export const TOOLBOX_CSS = `
 }
 
 .tbox-per-page-label {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--dsw-alias-label-secondary);
   white-space: nowrap;
 }
@@ -1875,22 +2093,22 @@ export const TOOLBOX_CSS = `
   align-items: center;
   gap: 2px;
   padding: 2px;
-  border-radius: 9px;
-  border: 1px solid var(--dsw-alias-border-l1);
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 60%, var(--dsw-alias-bg-layer-2));
+  border-radius: 6px;
+  border: 1px solid var(--dsw-alias-control-border, #64748b);
+  background: var(--dsw-alias-bg-layer-2);
 }
 
 .tbox-per-page-btn {
   appearance: none;
   -webkit-appearance: none;
-  min-height: 26px;
-  padding: 0 9px;
-  border-radius: 7px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 4px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -1919,22 +2137,22 @@ export const TOOLBOX_CSS = `
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  margin: 0 0 10px;
-  padding: 5px 8px;
-  border-radius: 10px;
-  border: 1px solid var(--dsw-alias-border-l1);
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 40%, var(--dsw-alias-bg-layer-1));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .tbox-pager-btn {
   appearance: none;
   -webkit-appearance: none;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   padding: 0;
-  border-radius: 8px;
-  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 6px;
+  border: 1px solid var(--dsw-alias-control-border, #64748b);
   background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-secondary);
   display: grid;
@@ -1945,8 +2163,8 @@ export const TOOLBOX_CSS = `
 
 .tbox-pager-btn:hover:not(:disabled) {
   color: var(--dsw-alias-label-primary);
-  border-color: var(--dsw-alias-border-l2);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, var(--dsw-alias-bg-layer-1));
+  border-color: color-mix(in srgb, var(--dsw-alias-control-border, #64748b) 72%, var(--dsw-alias-label-primary));
+  background: var(--dsw-alias-bg-base);
 }
 
 .tbox-pager-btn:disabled {
@@ -1957,7 +2175,7 @@ export const TOOLBOX_CSS = `
 .tbox-pager-indicator {
   min-width: 90px;
   text-align: center;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--dsw-alias-label-primary);
@@ -1974,11 +2192,56 @@ export const TOOLBOX_CSS = `
 .tbox-amount-uppercase {
   display: block;
   margin-top: 5px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--dsw-alias-label-secondary);
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+.bps-modal.tbox-confirm-modal {
+  width: min(100%, 440px);
+}
+
+.tbox-confirm-title {
+  margin: 0;
+  padding: 18px 20px 8px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--dsw-alias-label-primary);
+}
+
+.tbox-confirm-message {
+  margin: 0;
+  padding: 0 20px 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.tbox-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 20px 18px;
+}
+
+.tbox-root .bps-btn-danger {
+  color: var(--dsw-alias-bg-base);
+  background: var(--dsw-alias-state-error-primary);
+  border-color: var(--dsw-alias-state-error-primary);
+  box-shadow: none;
+}
+
+.tbox-root .bps-btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 86%, var(--dsw-alias-label-primary));
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 86%, var(--dsw-alias-label-primary));
+}
+
+.tbox-mobile-view-switch {
+  display: none;
 }
 
 /* ---------- 隐藏下载锚点 ---------- */
@@ -2005,6 +2268,9 @@ export const TOOLBOX_CSS = `
 }
 
 @media (max-width: 980px) {
+  .tbox-payment-page {
+    padding-bottom: 88px;
+  }
   .tbox-pay-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
@@ -2015,12 +2281,67 @@ export const TOOLBOX_CSS = `
   .tbox-preview-wrap {
     max-width: 620px;
   }
+  .tbox-mobile-view-switch {
+    display: inline-flex;
+    position: fixed;
+    left: 50%;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 40;
+    transform: translateX(-50%);
+    margin: 0;
+    padding: 3px;
+    gap: 3px;
+    border: 1px solid var(--dsw-alias-control-border, #64748b);
+    border-radius: 8px;
+    background: var(--dsw-alias-bg-layer-1);
+    box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.4);
+  }
+  .tbox-mobile-view-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    min-height: 40px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--dsw-alias-label-secondary);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .tbox-mobile-view-btn.is-active {
+    background: var(--dsw-alias-brand-primary);
+    color: var(--dsw-alias-bg-base);
+  }
+  .tbox-mobile-view-btn:focus-visible {
+    outline: 2px solid var(--dsw-alias-brand-primary);
+    outline-offset: 2px;
+  }
+  .tbox-payment.is-mobile-preview .tbox-forms-panel,
+  .tbox-payment.is-mobile-preview .tbox-form-card {
+    display: none !important;
+  }
+  .tbox-payment.is-mobile-form .tbox-preview-card {
+    display: none !important;
+  }
 }
 
 @media (max-width: 760px) {
   .tbox-topbar-inner {
     padding: 9px 14px;
-    gap: 8px 12px;
+    gap: 8px 10px;
+  }
+  .tbox-account-trigger {
+    min-height: 40px;
+  }
+  .tbox-account-trigger .tbox-user-name {
+    max-width: 92px;
+  }
+  .tbox-menu-item {
+    min-height: 44px;
   }
   .tbox-tabs {
     width: 100%;
@@ -2028,28 +2349,31 @@ export const TOOLBOX_CSS = `
   }
   .tbox-tab {
     flex: 1 1 0;
-    padding: 5px 9px;
+    min-height: 38px;
+    padding: 4px 9px;
     gap: 6px;
   }
   .tbox-tab-text {
     flex: 1 1 auto;
   }
   .tbox-tab-title {
-    font-size: 12px;
+    font-size: 13px;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .tbox-payment-page {
-    padding: 15px 14px 28px;
+    padding: 15px 14px 88px;
     gap: 12px;
   }
-  .tbox-pay-logo {
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
+  .tbox-pay-header {
+    gap: 12px;
   }
   .tbox-pay-title {
-    font-size: 19px;
+    font-size: 22px;
+    font-weight: 600;
+  }
+  .tbox-pay-subtitle {
+    font-size: 13px;
   }
   .tbox-pay-actions {
     width: 100%;
@@ -2058,18 +2382,97 @@ export const TOOLBOX_CSS = `
   .tbox-pay-actions .bps-btn {
     flex: 1 1 auto;
     min-width: 104px;
-    padding-left: 10px;
-    padding-right: 10px;
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 13px;
   }
   .tbox-form-head {
-    padding: 13px 14px 9px;
+    padding: 14px 16px 10px;
+  }
+  .tbox-form-head-actions .bps-btn,
+  .tbox-forms-actions .bps-btn,
+  .tbox-field-foot .bps-btn {
+    min-height: 40px;
+  }
+  .tbox-form-head-actions .bps-btn,
+  .tbox-forms-actions .bps-btn {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  .tbox-field-foot .bps-btn {
+    padding: 0 10px;
+    font-size: 12.5px;
   }
   .tbox-form-body {
-    padding: 0 14px 15px;
-    gap: 13px;
+    padding: 0 16px 18px;
+    gap: 16px;
+  }
+  .tbox-form-grid {
+    gap: 12px 14px;
+  }
+  .tbox-group {
+    padding-top: 16px;
+  }
+  .tbox-group-head {
+    margin-bottom: 10px;
+  }
+  .tbox-label {
+    font-size: 13px;
+  }
+  .tbox-label-note {
+    font-size: 12px;
+    white-space: normal;
+  }
+  .tbox-input,
+  .tbox-select,
+  .tbox-textarea {
+    font-size: 16px;
+  }
+  .tbox-input,
+  .tbox-select {
+    min-height: 44px;
+    height: 44px;
+  }
+  .tbox-textarea {
+    min-height: 76px;
+    padding: 10px 12px;
+  }
+  .tbox-textarea-reason {
+    min-height: 96px;
+  }
+  .tbox-info-search-input {
+    height: 40px;
+    font-size: 16px;
+  }
+  .tbox-info-clear {
+    right: 2px;
+    width: 32px;
+    height: 32px;
   }
   .tbox-preview-card {
-    padding: 13px 14px 12px;
+    padding: 14px;
+  }
+  .tbox-preview-stage {
+    padding: 10px;
+  }
+  .tbox-preview-toolbar {
+    gap: 8px 10px;
+  }
+  .tbox-form-chip {
+    min-height: 38px;
+    font-size: 13px;
+  }
+  .tbox-per-page-btn {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  .tbox-pager-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .tbox-mobile-view-btn {
+    min-height: 44px;
   }
   .tbox-group-aside {
     justify-content: flex-start;
@@ -2081,24 +2484,60 @@ export const TOOLBOX_CSS = `
   .tbox-info-lists {
     grid-template-columns: minmax(0, 1fr);
   }
-  .tbox-info-modal .bps-modal-head {
-    padding: 15px 14px 10px;
+  .tbox-info-modal .tbox-info-section-head {
+    align-items: flex-start;
   }
-  .tbox-info-modal .bps-modal-body {
+  .tbox-info-section-head .tbox-info-search {
+    flex: 1 1 100%;
+    max-width: none;
+    order: 3;
+  }
+  .tbox-info-modal .bps-modal-head,
+  .tbox-account-modal .bps-modal-head,
+  .tbox-pwd-modal .bps-modal-head {
+    padding: 14px 14px 10px;
+  }
+  .tbox-info-modal .bps-modal-body,
+  .tbox-account-modal .bps-modal-body,
+  .tbox-pwd-modal .bps-modal-body {
     padding: 2px 14px 14px;
   }
-  .tbox-info-modal .bps-modal-foot {
-    padding: 11px 14px 14px;
+  .tbox-info-modal .bps-modal-foot,
+  .tbox-account-modal .bps-modal-foot,
+  .tbox-pwd-modal .bps-modal-foot {
+    padding: 10px 14px 14px;
+  }
+  .tbox-info-modal .bps-modal-close,
+  .tbox-account-modal .bps-modal-close,
+  .tbox-pwd-modal .bps-modal-close {
+    width: 40px;
+    height: 40px;
+  }
+  .tbox-info-modal .bps-btn,
+  .tbox-account-modal .bps-btn,
+  .tbox-pwd-modal .bps-btn {
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .tbox-confirm-actions .bps-btn {
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .tbox-entity-actions .bps-btn,
+  .tbox-admin-user-actions .bps-btn {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
+  .tbox-account-tab {
+    min-height: 38px;
   }
   .tbox-entity-list {
-    max-height: 190px;
+    max-height: 260px;
   }
 }
 
 @media (max-width: 560px) {
-  .tbox-tab-sub {
-    display: none;
-  }
   .tbox-tab {
     min-height: 38px;
   }
@@ -2113,21 +2552,18 @@ export const TOOLBOX_CSS = `
     grid-template-columns: minmax(0, 1fr);
   }
   .tbox-preview-stage {
-    padding: 8px;
+    padding: 10px;
   }
 }
 
 @media (max-width: 420px) {
   .tbox-brand-mark {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
   }
   .tbox-brand-title {
     font-size: 15px;
-  }
-  .tbox-brand-sub {
-    font-size: 10px;
   }
   .tbox-form-grid,
   .tbox-form-grid-3 {
@@ -2138,9 +2574,9 @@ export const TOOLBOX_CSS = `
   }
   .tbox-pay-actions .bps-btn {
     min-width: 88px;
-    font-size: 12.5px;
-    padding-left: 8px;
-    padding-right: 8px;
+    font-size: 13px;
+    padding-left: 12px;
+    padding-right: 12px;
     gap: 5px;
   }
 }
@@ -2160,7 +2596,7 @@ export const TOOLBOX_CSS = `
   .tbox-tabs { order: 3; flex: 1 1 100%; width: 100%; }
   .tbox-account-modal .bps-modal-head,
   .tbox-pwd-modal .bps-modal-head {
-    padding: 15px 14px 10px;
+    padding: 14px 14px 10px;
   }
   .tbox-account-modal .bps-modal-body,
   .tbox-pwd-modal .bps-modal-body {
@@ -2168,12 +2604,12 @@ export const TOOLBOX_CSS = `
   }
   .tbox-account-modal .bps-modal-foot,
   .tbox-pwd-modal .bps-modal-foot {
-    padding: 11px 14px 14px;
+    padding: 10px 14px 14px;
   }
   .tbox-admin-user-actions .bps-btn {
-    min-height: 30px;
-    padding: 0 9px;
-    font-size: 11.5px;
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 12.5px;
   }
 }
 
@@ -2184,10 +2620,16 @@ export const TOOLBOX_CSS = `
 }
 
 @media (max-width: 420px) {
-  .tbox-account { flex: 1 1 100%; justify-content: flex-start; }
+  .tbox-account { flex: 0 1 auto; justify-content: flex-end; }
   .tbox-account-info { grid-template-columns: minmax(0, 1fr); }
   .tbox-role-badge { display: none; }
-  .tbox-account-btn span { font-size: 11px; }
+  .tbox-account-btn span { font-size: 12.5px; }
+}
+
+@media (max-width: 360px) {
+  .tbox-account-trigger .tbox-user-name {
+    display: none;
+  }
 }
 
 
@@ -2195,7 +2637,7 @@ export const TOOLBOX_CSS = `
 
 @media (max-width: 760px) {
   .tbox-forms-panel {
-    padding: 10px 11px 9px;
+    padding: 8px 12px;
   }
   .tbox-forms-tabs {
     flex: 1 1 100%;
@@ -2207,15 +2649,18 @@ export const TOOLBOX_CSS = `
   }
   .tbox-forms-actions .bps-btn {
     flex: 1 1 auto;
-    min-height: 32px;
+    min-height: 40px;
     justify-content: center;
-    padding: 0 8px;
+    padding: 0 10px;
   }
   .tbox-forms-meta-row {
     align-items: flex-start;
   }
   .tbox-preview-pager {
-    margin-bottom: 8px;
+    margin: 0;
+  }
+  .tbox-form-more-menu {
+    max-width: calc(100vw - 48px);
   }
 }
 
@@ -2229,7 +2674,7 @@ export const TOOLBOX_CSS = `
     justify-content: space-between;
   }
   .tbox-forms-summary {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 

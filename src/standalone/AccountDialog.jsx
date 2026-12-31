@@ -279,6 +279,13 @@ export default function AccountDialog({
     };
   }, []);
 
+  // 管理员/账号成功反馈 3 秒后自动消失；错误反馈保留到下一次操作。
+  useEffect(() => {
+    if (!adminFeedback || adminFeedback.type !== 'success') return undefined;
+    const timer = setTimeout(() => setAdminFeedback(null), 3000);
+    return () => clearTimeout(timer);
+  }, [adminFeedback]);
+
   useEffect(() => {
     if (!isAdmin && view === 'admin') setView('account');
   }, [isAdmin, view]);
@@ -754,7 +761,7 @@ export default function AccountDialog({
           </div>
           <button
             type="button"
-            className="bps-btn bps-btn-primary bps-btn-sm"
+            className={`bps-btn ${editorOpen ? 'bps-btn-secondary' : 'bps-btn-primary'} bps-btn-sm`}
             onClick={openNewEditor}
             disabled={editorOpen || saving}
           >
@@ -1012,7 +1019,7 @@ export default function AccountDialog({
           <span className="tbox-info-foot-note">
             {user.displayName || user.username} · {user.username}
           </span>
-          <button type="button" className="bps-btn bps-btn-primary" onClick={onClose}>
+          <button type="button" className="bps-btn bps-btn-secondary" onClick={onClose}>
             {text.close}
           </button>
         </div>

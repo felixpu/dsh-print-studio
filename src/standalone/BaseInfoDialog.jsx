@@ -69,6 +69,19 @@ export default function BaseInfoDialog({ text, baseInfo, persist, onClose, prese
     }
   }, []);
 
+  // 成功反馈 3 秒后自动消失；错误反馈保留到下一次操作。
+  useEffect(() => {
+    if (!defaultsFeedback || defaultsFeedback.type !== 'success') return undefined;
+    const timer = setTimeout(() => setDefaultsFeedback(null), 3000);
+    return () => clearTimeout(timer);
+  }, [defaultsFeedback]);
+
+  useEffect(() => {
+    if (!infoFeedback || infoFeedback.type !== 'success') return undefined;
+    const timer = setTimeout(() => setInfoFeedback(null), 3000);
+    return () => clearTimeout(timer);
+  }, [infoFeedback]);
+
   // 列表里设为默认 / 删除默认项后，同步默认设置草稿。
   useEffect(() => {
     setDefaultsDraft({
@@ -684,7 +697,7 @@ export default function BaseInfoDialog({ text, baseInfo, persist, onClose, prese
         <div className="bps-modal-foot">
           <div className="tbox-info-foot">
             <span className="tbox-info-foot-note">{text.infoFooterNote}</span>
-            <button type="button" className="bps-btn bps-btn-primary" onClick={onClose}>
+            <button type="button" className="bps-btn bps-btn-secondary" onClick={onClose}>
               {text.infoClose}
             </button>
           </div>

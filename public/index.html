@@ -7,8 +7,8 @@
   <meta name="description" content="打印工具箱：自由排版打印 PDF/图片，以及付款申请单模板填写、基础资料自动回填与打印。文件只在本机浏览器处理，不上传服务器。" />
   <meta name="app-version" content="__VERSION__" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="theme-color" content="#f3f6fb" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f5f6f7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0f141b" media="(prefers-color-scheme: dark)" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="application-name" content="打印工具箱" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -27,40 +27,51 @@
 
     :root {
       color-scheme: light dark;
-      /* 亮色：浅灰蓝底 / 白卡片 / 蓝色主按钮 */
-      --dsw-alias-bg-base: #f3f6fb;
+      /* 亮色：中性纸面 / 白卡片 / 单一信任蓝 */
+      --dsw-alias-bg-base: #f5f6f7;
       --dsw-alias-bg-layer-1: #ffffff;
-      --dsw-alias-bg-layer-2: #e9eff7;
-      --dsw-alias-bg-overlay: #e3eaf4;
-      --dsw-alias-border-l1: #e2e8f2;
-      --dsw-alias-border-l2: #c7d3e3;
-      --dsw-alias-brand-primary: #2563eb;
-      --dsw-alias-label-primary: #0f1b2d;
-      --dsw-alias-label-secondary: #51617a;
-      --dsw-alias-state-error-primary: #dc2626;
-      --dsw-alias-state-success-primary: #15803d;
-      --dsw-alias-state-warn-primary: #b45309;
-      --dsw-alias-state-idle-primary: #0284c7;
-      --dsw-specific-sidebar-fill: #eef2f8;
+      --dsw-alias-bg-layer-2: #eceff2;
+      --dsw-alias-bg-overlay: #e3e7ec;
+      --dsw-alias-border-l1: #d5dbe3;
+      --dsw-alias-border-l2: #a8b2bf;
+      --dsw-alias-brand-primary: #1f5fa8;
+      --dsw-alias-label-primary: #17212b;
+      --dsw-alias-label-secondary: #4b5867;
+      --dsw-alias-state-error-primary: #b42318;
+      --dsw-alias-state-success-primary: #1f7a4d;
+      --dsw-alias-state-warn-primary: #9a5b00;
+      --dsw-alias-state-idle-primary: #1f5fa8;
+      --dsw-specific-sidebar-fill: #edf0f3;
+      --dsw-alias-control-border: #64748b;
+      --dsw-alias-focus-ring: #1f5fa8;
+
+      /* 通用圆角/投影（静态壳与独立页使用；styles.js 内另有本地兜底值） */
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --shadow-paper: 0 1px 3px rgba(15, 23, 42, 0.12);
+      --shadow-modal: 0 24px 60px -24px rgba(15, 23, 42, 0.35);
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
         /* 暗色：深蓝黑底 / 浅文字 / 提亮的主色，主按钮为亮蓝底 + 深色字 */
-        --dsw-alias-bg-base: #0b1220;
-        --dsw-alias-bg-layer-1: #121b2d;
-        --dsw-alias-bg-layer-2: #1a2538;
-        --dsw-alias-bg-overlay: #202e47;
-        --dsw-alias-border-l1: rgba(148, 163, 184, 0.16);
-        --dsw-alias-border-l2: rgba(148, 163, 184, 0.3);
-        --dsw-alias-brand-primary: #6ea8ff;
-        --dsw-alias-label-primary: #e7eefb;
-        --dsw-alias-label-secondary: #9db0cc;
-        --dsw-alias-state-error-primary: #f87171;
-        --dsw-alias-state-success-primary: #4ade80;
-        --dsw-alias-state-warn-primary: #fbbf24;
-        --dsw-alias-state-idle-primary: #38bdf8;
-        --dsw-specific-sidebar-fill: #0e1626;
+        --dsw-alias-bg-base: #0f141b;
+        --dsw-alias-bg-layer-1: #161c25;
+        --dsw-alias-bg-layer-2: #1e2631;
+        --dsw-alias-bg-overlay: #283240;
+        --dsw-alias-border-l1: #313b49;
+        --dsw-alias-border-l2: #4b5869;
+        --dsw-alias-brand-primary: #7aaef0;
+        --dsw-alias-label-primary: #e8edf3;
+        --dsw-alias-label-secondary: #a7b4c2;
+        --dsw-alias-state-error-primary: #f97066;
+        --dsw-alias-state-success-primary: #3ccf91;
+        --dsw-alias-state-warn-primary: #f5b74a;
+        --dsw-alias-state-idle-primary: #5bb8e0;
+        --dsw-specific-sidebar-fill: #121820;
+        --dsw-alias-control-border: #68788b;
+        --dsw-alias-focus-ring: #7aaef0;
       }
     }
 
@@ -92,6 +103,15 @@
       overscroll-behavior-y: none;
     }
 
+    /* 粘性顶栏与移动端底部切换条不遮挡键盘聚焦/滚动定位 */
+    html { scroll-padding-top: 72px; }
+    @media (max-width: 980px) {
+      html { scroll-padding-bottom: 88px; }
+    }
+    @media (max-width: 760px) {
+      html { scroll-padding-top: 122px; scroll-padding-bottom: 92px; }
+    }
+
     #app {
       min-height: 100%;
     }
@@ -108,61 +128,6 @@
       text-align: center;
     }
 
-    /* ---------- PWA 安装提示按钮（仅 beforeinstallprompt 可用时由 main.jsx 挂载） ---------- */
-
-    .bps-install-btn {
-      position: fixed;
-      right: max(16px, env(safe-area-inset-right));
-      bottom: max(16px, env(safe-area-inset-bottom));
-      z-index: 40;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      min-height: 36px;
-      padding: 0 14px;
-      border-radius: 999px;
-      border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 42%, var(--dsw-alias-border-l1));
-      background: var(--dsw-alias-bg-layer-1);
-      color: var(--dsw-alias-brand-primary);
-      font: inherit;
-      font-size: 12.5px;
-      font-weight: 600;
-      line-height: 1;
-      cursor: pointer;
-      box-shadow:
-        0 10px 26px -14px color-mix(in srgb, var(--dsw-alias-label-primary) 55%, transparent),
-        0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent);
-      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
-    }
-
-    .bps-install-btn:hover {
-      background: color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, var(--dsw-alias-bg-layer-1));
-      border-color: var(--dsw-alias-brand-primary);
-    }
-
-    .bps-install-btn:active {
-      transform: translateY(1px);
-    }
-
-    .bps-install-btn:focus-visible {
-      outline: 2px solid var(--dsw-alias-brand-primary);
-      outline-offset: 2px;
-    }
-
-    .bps-install-btn[hidden] {
-      display: none;
-    }
-
-    .bps-install-icon {
-      display: inline-flex;
-      flex: none;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .bps-install-btn {
-        transition: none;
-      }
-    }
   </style>
 </head>
 <body>
